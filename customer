@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>কাস্টমার লাইভ হিসাব</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<style>
+  body { margin:0; font-family:'Hind Siliguri',sans-serif; background:#e6efe9; color:#162925; }
+  .wrap { max-width:460px; margin:auto; padding:16px; }
+  .head { background:linear-gradient(135deg,#1b5e58,#0f3d3a); color:#fff; padding:18px; border-radius:18px; text-align:center; }
+  .card { background:#f7faf8; border:1px solid #cbddd4; border-radius:16px; padding:14px; margin-top:12px; }
+  .bal { font-size:26px; font-weight:700; color:#c2413b; text-align:center; margin-top:6px; }
+  .txn { background:#fff; border:1px solid #dce8e2; border-radius:12px; padding:10px 12px; margin-top:8px; font-size:13px; }
+  .row { display:flex; justify-content:space-between; font-weight:700; }
+  .date { font-size:11px; color:#526862; margin-top:4px; }
+</style>
+</head>
+<body>
+<div class="wrap" id="viewArea">
+  <div class="card" style="text-align:center;">হিসাব লোড হচ্ছে...</div>
+</div>
+
+<script>
+var firebaseConfig = {
+  apiKey: "AIzaSyBuKvQpS4C-XucYcBFUL1Bj2YwF_dGsCh4",
+  authDomain: "mbthisab.firebaseapp.com",
+  projectId: "mbthisab",
+  storageBucket: "mbthisab.firebasestorage.app",
+  messagingSenderId: "994927125326",
+  appId: "1:994927125326:web:a8a89cfaf69d0bf133f41f"
+};
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+var db = firebase.firestore();
+
+function money(n) {
+  return "৳ " + (Math.round((Number(n || 0) + Number.EPSILON) * 100) / 100).toLocaleString("bn-BD");
+}
+
+(async function initPortal() {
+  var params = new URLSearchParams(window.location.search);
+  var uid = params.get("uid");
+  var cid = params.get("cid");
+  var key = params.get("key");
+  var area = document.getElementById("viewArea");
+
+  if (!uid || !cid || !key) {
+    area.innerHTML = '<div class="card" style="text-align:center;color:#c2413b;">লিংকটি সঠিক নয়।</div>';
+    return;
+  }
+
+  try {
+    var userDoc = await db.collection("users").doc(uid).get();
+    var shopTitle = (userDoc.exists && userDoc.data().shopName) ? userDoc.data().shopName : "স্মার্ট হিসাব খাতা";
+
+    var custDoc = await db.collection("users").doc(uid).collection("customers").doc(cid).get();
+    if (!custDoc.exists || custDoc.data().portalKey !== key) {
+      area.innerHTML = '<div class="card" style="text-align:center;color:#c2413b;">অবৈধ লিংক বা হিসাব পাওয়া যায়নি।</div>';
+      return;
+    }
+
+    var c = custDoc.data();
+    var bal = Number(c.balance || 0);
+    var isAdv = bal < 0;
+
+    var html = '<div class="head">' +
+                 '<div style="font-size:12px;opacity:0.85;">' + shopTitle + '</div>' +
+                 '<h2 style="margin:4px 0 2px;">' + c.name + '</h2>' +
+                 '<div style="font-size:12px;">' + (c.village || '') + (c.phone ? ' • ' + c.phone : '') + '</div>' +
+               '</div>' +
+               '<div class="card">' +
+                 '<div style="text-align:center;font-size:12px;font-weight:700;color:#526862;">' + (isAdv ? 'বর্তমান অগ্রিম জমা' : 'বর্তমান মোট বকেয়া') + '</div>' +
+                 '<div class="bal" style="color:' + (isAdv ? '#15803d' : '#c2413b') + ';">' + money(Math.abs(bal)) + '</div>' +
+               '</div>' +
+               '<div class="card">' +
+                 '<div style="font-weight:700;font-size:14px;margin-bottom:6px;">লেনদেনের বিবরণ</div>';
+
+    var txns = Array.isArray(c.transactions) ? c.transactions.slice().reverse() : [];
+    if (txns.length === 0) {
+      html += '<div class="date">কোনো লেনদেন নেই</div>';
+    } else {
+      txns.forEach(function(t) {
+        if (t.type === "sell") {
+          html += '<div class="txn">' +
+                    '<div class="row"><span>' + (t.isOpening ? 'পূর্বের জের' : 'বেচা ' + (t.productName ? '(' + t.productName + ')' : '')) + '</span><span style="color:#c2413b;">+' + money(t.due) + '</span></div>' +
+                    '<div class="date">বিল: ' + money(t.sale) + ' | জমা: ' + money(t.cash || 0) + ' • ' + new Date(t.date).toLocaleDateString("bn-BD") + '</div>' +
+                  '</div>';
+        } else {
+          html += '<div class="txn">' +
+                    '<div class="row"><span>জমা (' + (t.method || 'নগদ') + ')</span><span style="color:#15803d;">-' + money(t.amount) + '</span></div>' +
+                    '<div class="date">' + new Date(t.date).toLocaleDateString("bn-BD") + '</div>' +
+                  '</div>';
+        }
+      });
+    }
+
+    html += '</div>';
+    area.innerHTML = html;
+  } catch (err) {
+    area.innerHTML = '<div class="card" style="text-align:center;color:#c2413b;">হিসাব লোড করতে সমস্যা হয়েছে।</div>';
+  }
+})();
+</script>
+</body>
+</html>
