@@ -339,7 +339,6 @@ html, body {
   justify-content: space-between;
 }
 
-/* ফিল্টার ও সার্চ স্টাইল */
 .filter-box {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -465,11 +464,63 @@ html, body {
   font-weight: 800;
 }
 
+/* সিরিয়াল পণ্য তালিকা */
+.serial-items-box {
+  margin-top: 8px;
+  background: var(--bg-main);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 7px 9px;
+}
+
+.serial-items-title {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.serial-item-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-main);
+  padding: 3px 0;
+  border-bottom: 1px dashed rgba(82, 104, 98, 0.2);
+}
+
+.serial-item-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.serial-num-badge {
+  color: var(--primary);
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.serial-item-name {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.serial-item-meta {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .txn-meta-pills {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
-  margin-top: 6px;
+  margin-top: 7px;
 }
 
 .txn-pill {
@@ -495,14 +546,14 @@ html, body {
 }
 
 .txn-note {
-  margin-top: 5px;
+  margin-top: 6px;
   font-size: 11px;
   color: var(--text-muted);
   font-weight: 600;
 }
 
 .txn-time {
-  margin-top: 5px;
+  margin-top: 6px;
   font-size: 10px;
   color: var(--text-muted);
 }
@@ -564,6 +615,12 @@ var portalFilterState = {
   query: "",
   date: ""
 };
+
+function toBnDigits(numOrStr) {
+  return String(numOrStr).replace(/\d/g, function(d) {
+    return "০১২৩৪৫৬৭৮৯"[Number(d)];
+  });
+}
 
 function saveFilterInputsFromDom() {
   var qEl = document.getElementById("portalSearchInput");
@@ -637,6 +694,59 @@ function escapeText(str) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+function extractSerialItems(t) {
+  var list = [];
+
+  if (Array.isArray(t.items) && t.items.length > 0) {
+    for (var idx = 0; idx < t.items.length; idx++) {
+      var raw = t.items[idx];
+      if (typeof raw === "string") {
+        var cleanStr = raw.trim();
+        if (cleanStr) list.push({ name: cleanStr, meta: "" });
+      } else if (raw && typeof raw === "object") {
+        var itemName = String(raw.name || raw.productName || raw.title || raw.item || "").trim();
+        var qty = raw.qty || raw.quantity || "";
+        var rate = raw.rate || raw.price || "";
+        var total = raw.total || raw.amount || raw.subtotal || "";
+        var metaParts = [];
+        if (qty !== "" && qty !== null && qty !== undefined) {
+          metaParts.push(toBnDigits(qty) + (raw.unit ? " " + raw.unit : ""));
+        }
+        if (rate !== "" && rate !== null && rate !== undefined && Number(rate) > 0) {
+          metaParts.push("@ " + money(rate));
+        }
+        if (total !== "" && total !== null && total !== undefined && Number(total) > 0) {
+          metaParts.push(money(total));
+        }
+        if (itemName || metaParts.length > 0) {
+          list.push({
+            name: itemName || "পণ্য",
+            meta: metaParts.join(" • ")
+          });
+        }
+      }
+    }
+    return list;
+  }
+
+  var rawText = String(t.productName || "").trim();
+  if (!rawText) return list;
+
+  var parts = rawText.split(/\r?\n|,|;|\+|\|/).map(function(s) {
+    return s.trim();
+  }).filter(Boolean);
+
+  if (parts.length > 1) {
+    for (var p = 0; p < parts.length; p++) {
+      list.push({ name: parts[p], meta: "" });
+    }
+  } else {
+    list.push({ name: rawText, meta: "" });
+  }
+
+  return list;
 }
 
 function getCustomerTotals(c) {
@@ -764,8 +874,10 @@ function renderPortal(shopData, customerData) {
     var rt = txns[r];
     if (rt.type === "sell") running = roundMoney(running + Number(rt.due || 0));
     else running = roundMoney(running - Number(rt.amount || 0));
+    var serialItems = extractSerialItems(rt);
     enriched.push({
       txn: rt,
+      serialItems: serialItems,
       originalIndex: r,
       afterBal: running,
       ymd: toLocalYmd(rt.date)
@@ -792,8 +904,13 @@ function renderPortal(shopData, customerData) {
     if (qLower) {
       var dateBn = "";
       try { dateBn = new Date(t.date).toLocaleString("bn-BD"); } catch (e) {}
+      var itemsTextForSearch = item.serialItems.map(function(it) {
+        return it.name + " " + it.meta;
+      }).join(" ");
+
       var searchBlob = [
         t.productName || "",
+        itemsTextForSearch,
         t.description || "",
         t.method || "",
         t.isOpening ? "পূর্বের জের" : (t.type === "sell" ? "বেচা" : "জমা"),
@@ -861,6 +978,7 @@ function renderPortal(shopData, customerData) {
     for (var k = 0; k < filteredItems.length; k++) {
       var entry = filteredItems[k];
       var t = entry.txn;
+      var sItems = entry.serialItems;
       var afterBal = entry.afterBal;
       var afterText = afterBal < 0 ? "অগ্রিম " + money(Math.abs(afterBal)) : money(afterBal);
 
@@ -868,11 +986,35 @@ function renderPortal(shopData, customerData) {
       if (t.type === "sell") {
         var tDue = roundMoney(t.due || 0);
         var isTxnAdv = tDue < 0;
+        var headLabel = t.isOpening ? 'পূর্বের জের' : 'বেচা';
+        if (sItems.length === 1 && !sItems[0].meta) {
+          headLabel += ' (' + sItems[0].name + ')';
+        } else if (sItems.length > 1) {
+          headLabel += ' (' + toBnDigits(sItems.length) + ' টি পণ্য)';
+        }
+
         html +=
           '<div class="txn-row">' +
-            '<span>' + (t.isOpening ? 'পূর্বের জের' : 'বেচা') + (t.productName ? ' (' + escapeText(t.productName) + ')' : '') + '</span>' +
+            '<span>' + escapeText(headLabel) + '</span>' +
             '<span style="color:' + (isTxnAdv ? 'var(--accent-green)' : 'var(--accent-red)') + ';">' + (isTxnAdv ? 'অগ্রিম ' + money(Math.abs(tDue)) : '+' + money(tDue)) + '</span>' +
-          '</div>' +
+          '</div>';
+
+        if (sItems.length > 0) {
+          html += '<div class="serial-items-box">';
+          html += '<div class="serial-items-title">নেওয়া পণ্যের তালিকা (' + toBnDigits(sItems.length) + ' টি)</div>';
+          for (var s = 0; s < sItems.length; s++) {
+            var bnSerial = toBnDigits(s + 1) + ".";
+            html +=
+              '<div class="serial-item-row">' +
+                '<span class="serial-num-badge">' + escapeText(bnSerial) + '</span>' +
+                '<span class="serial-item-name">' + escapeText(sItems[s].name) + '</span>' +
+                (sItems[s].meta ? '<span class="serial-item-meta">' + escapeText(sItems[s].meta) + '</span>' : '') +
+              '</div>';
+          }
+          html += '</div>';
+        }
+
+        html +=
           '<div class="txn-meta-pills">' +
             '<span class="txn-pill">বিল: ' + money(t.sale) + '</span>' +
             '<span class="txn-pill paid">জমা: ' + money(t.cash || 0) + '</span>' +
