@@ -399,6 +399,18 @@ html, body {
   cursor: pointer;
 }
 
+.p-controls-row {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 8px;
+}
+
+@media (max-width: 380px) {
+  .p-controls-row {
+    grid-template-columns: 1fr;
+  }
+}
+
 .p-search-input,
 .p-date-input {
   width: 100%;
@@ -415,20 +427,6 @@ html, body {
 .p-search-input:focus,
 .p-date-input:focus {
   border-color: var(--primary);
-}
-
-.p-date-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.p-date-lbl {
-  display: block;
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--text-muted);
-  margin-bottom: 2px;
 }
 
 .p-filter-summary {
@@ -564,17 +562,14 @@ var lastRenderedState = null;
 var portalFilterState = {
   type: "all",
   query: "",
-  fromDate: "",
-  toDate: ""
+  date: ""
 };
 
 function saveFilterInputsFromDom() {
   var qEl = document.getElementById("portalSearchInput");
-  var fEl = document.getElementById("portalFromDate");
-  var tEl = document.getElementById("portalToDate");
+  var dEl = document.getElementById("portalSingleDate");
   if (qEl) portalFilterState.query = qEl.value;
-  if (fEl) portalFilterState.fromDate = fEl.value;
-  if (tEl) portalFilterState.toDate = tEl.value;
+  if (dEl) portalFilterState.date = dEl.value;
 }
 
 function setPortalFilterType(type) {
@@ -596,8 +591,7 @@ function resetPortalFilters() {
   portalFilterState = {
     type: "all",
     query: "",
-    fromDate: "",
-    toDate: ""
+    date: ""
   };
   if (lastRenderedState) {
     renderPortal(lastRenderedState.shop, lastRenderedState.customer);
@@ -779,8 +773,7 @@ function renderPortal(shopData, customerData) {
   }
 
   var qLower = (portalFilterState.query || "").trim().toLowerCase();
-  var fromYmd = portalFilterState.fromDate || "";
-  var toYmd = portalFilterState.toDate || "";
+  var selectedDate = portalFilterState.date || "";
   var activeType = portalFilterState.type || "all";
 
   var filteredItems = [];
@@ -794,9 +787,7 @@ function renderPortal(shopData, customerData) {
     if (activeType === "sell" && t.type !== "sell") continue;
     if (activeType === "receive" && t.type !== "receive") continue;
 
-    if (fromYmd && item.ymd && item.ymd < fromYmd) continue;
-    if (toYmd && item.ymd && item.ymd > toYmd) continue;
-    if ((fromYmd || toYmd) && !item.ymd) continue;
+    if (selectedDate && item.ymd !== selectedDate) continue;
 
     if (qLower) {
       var dateBn = "";
@@ -826,7 +817,7 @@ function renderPortal(shopData, customerData) {
     }
   }
 
-  var hasAnyFilter = (activeType !== "all") || Boolean(qLower) || Boolean(fromYmd) || Boolean(toYmd);
+  var hasAnyFilter = (activeType !== "all") || Boolean(qLower) || Boolean(selectedDate);
 
   html +=
     '<div class="section-heading">' +
@@ -848,16 +839,9 @@ function renderPortal(shopData, customerData) {
         '</div>' +
         (hasAnyFilter ? '<button type="button" class="p-reset-btn" onclick="resetPortalFilters()">↺ রিসেট</button>' : '') +
       '</div>' +
-      '<input type="text" id="portalSearchInput" class="p-search-input" value="' + escapeText(portalFilterState.query) + '" oninput="onPortalFilterChange()" placeholder="পণ্য, বিবরণ, টাকা বা তারিখ দিয়ে খুঁজুন...">' +
-      '<div class="p-date-row">' +
-        '<div>' +
-          '<label class="p-date-lbl" for="portalFromDate">শুরুর তারিখ</label>' +
-          '<input type="date" id="portalFromDate" class="p-date-input" value="' + escapeText(portalFilterState.fromDate) + '" onchange="onPortalFilterChange()">' +
-        '</div>' +
-        '<div>' +
-          '<label class="p-date-lbl" for="portalToDate">শেষের তারিখ</label>' +
-          '<input type="date" id="portalToDate" class="p-date-input" value="' + escapeText(portalFilterState.toDate) + '" onchange="onPortalFilterChange()">' +
-        '</div>' +
+      '<div class="p-controls-row">' +
+        '<input type="text" id="portalSearchInput" class="p-search-input" value="' + escapeText(portalFilterState.query) + '" oninput="onPortalFilterChange()" placeholder="পণ্য, বিবরণ বা টাকা খুঁজুন...">' +
+        '<input type="date" id="portalSingleDate" class="p-date-input" value="' + escapeText(portalFilterState.date) + '" onchange="onPortalFilterChange()" title="তারিখ অনুযায়ী দেখুন">' +
       '</div>' +
       '<div class="p-filter-summary">' +
         '<span>মিলছে: <b>' + filteredItems.length.toLocaleString("bn-BD") + '</b> টি</span>' +
