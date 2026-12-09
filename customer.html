@@ -2,47 +2,442 @@
 <html lang="bn">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>কাস্টমার লাইভ হিসাব</title>
-<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>কাস্টমার লাইভ হিসাব পোর্টাল</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<!-- Firebase SDKs -->
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
 <style>
-  body { margin:0; font-family:'Hind Siliguri',sans-serif; background:#e6efe9; color:#162925; font-variant-numeric:tabular-nums; }
-  .wrap { max-width:460px; margin:auto; padding:16px 16px 28px; }
-  .head { background:linear-gradient(135deg,#1b5e58,#0f3d3a); color:#fff; padding:18px; border-radius:18px; text-align:center; box-shadow:0 8px 20px rgba(15,61,58,0.14); }
-  .brand-row { display:inline-flex; align-items:center; justify-content:center; gap:8px; font-size:13px; font-weight:700; opacity:0.95; }
-  .brand-logo { width:26px; height:26px; border-radius:50%; object-fit:cover; border:1.5px solid rgba(255,255,255,0.7); background:#fff; cursor:pointer; }
-  .shop-meta { margin-top:6px; font-size:11.5px; line-height:1.45; color:#d8eee4; }
-  .shop-meta-line { display:flex; align-items:center; justify-content:center; gap:6px; flex-wrap:wrap; }
-  .cust-profile-row { display:flex; align-items:center; justify-content:center; gap:10px; margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.16); }
-  .cust-avatar { width:44px; height:44px; border-radius:50%; object-fit:cover; border:2px solid rgba(255,255,255,0.75); background:#f7faf8; cursor:pointer; }
-  .card { background:#f7faf8; border:1px solid #cbddd4; border-radius:16px; padding:14px; margin-top:12px; box-shadow:0 2px 8px rgba(19,78,74,0.05); }
-  .bal { font-size:26px; font-weight:700; color:#c2413b; text-align:center; margin-top:6px; }
-  .promise-badge { display:inline-block; margin-top:8px; padding:4px 10px; border-radius:999px; font-size:11px; font-weight:700; background:#f7ece1; color:#b85612; border:1px solid #e6cdb5; }
-  .summary-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; padding-top:12px; border-top:1px dashed #cbddd4; }
-  .summary-box { background:#eef4f0; border:1px solid #d5e4dc; border-radius:12px; padding:8px 10px; text-align:center; }
-  .summary-lbl { font-size:11px; font-weight:700; color:#526862; }
-  .summary-val { font-size:14px; font-weight:700; margin-top:2px; color:#162925; }
-  .txn { background:#fff; border:1px solid #dce8e2; border-radius:12px; padding:10px 12px; margin-top:8px; font-size:13px; }
-  .row { display:flex; justify-content:space-between; gap:8px; font-weight:700; }
-  .note { font-size:11px; color:#3d524c; margin-top:4px; }
-  .date { font-size:11px; color:#526862; margin-top:4px; }
-  .img-modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.78); z-index:99; align-items:center; justify-content:center; padding:16px; }
-  .img-modal.show { display:flex; }
-  .img-modal img { max-width:100%; max-height:82vh; border-radius:12px; background:#fff; }
+:root {
+  --primary: #134e4a;
+  --primary-gradient: linear-gradient(135deg, #1b5e58 0%, #0f3d3a 100%);
+  --accent-green: #15803d;
+  --accent-green-soft: rgba(21, 128, 61, 0.1);
+  --accent-red: #c2413b;
+  --accent-red-soft: rgba(194, 65, 59, 0.1);
+  --bg-main: #e6efe9;
+  --surface: #f7faf8;
+  --surface-elevated: #eef4f0;
+  --text-main: #162925;
+  --text-muted: #526862;
+  --border: #cbddd4;
+  --radius-lg: 20px;
+  --radius-md: 16px;
+  --shadow-sm: 0 2px 8px rgba(19, 78, 74, 0.06);
+  --shadow-md: 0 8px 22px rgba(19, 78, 74, 0.1);
+}
+
+[data-theme="dark"] {
+  --primary: #eab308;
+  --primary-gradient: linear-gradient(135deg, #232b32 0%, #151a1f 100%);
+  --accent-green: #eab308;
+  --accent-green-soft: rgba(234, 179, 8, 0.14);
+  --accent-red: #e07a6d;
+  --accent-red-soft: rgba(224, 122, 109, 0.14);
+  --bg-main: #121619;
+  --surface: #1a2026;
+  --surface-elevated: #212830;
+  --text-main: #e6ecea;
+  --text-muted: #9aa7a5;
+  --border: #2a333d;
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.52);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  font-family: 'Hind Siliguri', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg-main);
+  color: var(--text-main);
+  min-height: 100vh;
+}
+
+.portal-wrap {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100vh;
+  padding-bottom: 36px;
+}
+
+.portal-header {
+  background: var(--primary-gradient);
+  color: #f4f9f6;
+  padding: max(16px, env(safe-area-inset-top)) 16px 20px;
+  border-bottom-left-radius: 24px;
+  border-bottom-right-radius: 24px;
+  box-shadow: var(--shadow-md);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.header-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.shop-brand-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.shop-logo-circle {
+  width: 52px;
+  height: 52px;
+  min-width: 52px;
+  min-height: 52px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--primary);
+  border: 2px solid rgba(247, 250, 248, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 800;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+
+[data-theme="dark"] .shop-logo-circle {
+  color: #eab308;
+  border-color: rgba(234, 179, 8, 0.55);
+}
+
+.shop-logo-circle img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.shop-title-wrap {
+  min-width: 0;
+  flex: 1;
+}
+
+.shop-name-text {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: #f7faf8;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shop-badge-sub {
+  font-size: 11px;
+  font-weight: 600;
+  color: #cbe7dc;
+  margin-top: 2px;
+}
+
+[data-theme="dark"] .shop-badge-sub {
+  color: #f3dc8d;
+}
+
+.theme-toggle-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.14);
+  color: #f4f9f6;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.shop-meta-card {
+  margin-top: 12px;
+  background: rgba(12, 22, 19, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  padding: 9px 12px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: #e6f4ee;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+[data-theme="dark"] .shop-meta-card {
+  color: #dce4e2;
+}
+
+.shop-meta-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.shop-meta-link {
+  color: #a7f3c3;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+[data-theme="dark"] .shop-meta-link {
+  color: #f3dc8d;
+}
+
+.card-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 13px 14px;
+  margin: 12px 14px 0;
+  box-shadow: var(--shadow-sm);
+}
+
+.customer-head-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cust-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid var(--border);
+  background: var(--accent-green-soft);
+  flex-shrink: 0;
+}
+
+.cust-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cust-name {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pill-tag {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-green-soft);
+  color: var(--accent-green);
+}
+
+.cust-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  font-weight: 600;
+  margin-top: 3px;
+}
+
+.balance-hero {
+  text-align: center;
+  border-top-width: 3px;
+}
+
+.balance-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.balance-amount {
+  font-size: 26px;
+  font-weight: 800;
+  margin-top: 4px;
+  letter-spacing: -0.3px;
+}
+
+.promise-banner {
+  margin-top: 8px;
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f7ece1;
+  color: #b85612;
+  border: 1px solid #e6cdb5;
+}
+
+[data-theme="dark"] .promise-banner {
+  background: rgba(234, 179, 8, 0.13);
+  color: #eab308;
+  border-color: rgba(234, 179, 8, 0.25);
+}
+
+.totals-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+
+.total-mini {
+  background: var(--bg-main);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 10px;
+  text-align: center;
+}
+
+.total-mini-lbl {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.total-mini-val {
+  font-size: 14px;
+  font-weight: 800;
+  margin-top: 2px;
+}
+
+.section-heading {
+  margin: 14px 14px 8px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.txn-list {
+  padding: 0 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.txn-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 11px 12px;
+  box-shadow: var(--shadow-sm);
+}
+
+.txn-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.txn-meta-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.txn-pill {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg-main);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.txn-pill.due {
+  background: var(--accent-red-soft);
+  color: var(--accent-red);
+  border-color: rgba(194, 65, 59, 0.2);
+}
+
+.txn-pill.paid {
+  background: var(--accent-green-soft);
+  color: var(--accent-green);
+  border-color: rgba(21, 128, 61, 0.2);
+}
+
+.txn-note {
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.txn-time {
+  margin-top: 5px;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.status-box {
+  margin: 24px 14px;
+  padding: 24px 18px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.footer-note {
+  text-align: center;
+  margin-top: 22px;
+  padding: 0 14px;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
 </style>
 </head>
 <body>
-<div class="wrap" id="viewArea">
-  <div class="card" style="text-align:center;">হিসাব লোড হচ্ছে...</div>
-</div>
 
-<div class="img-modal" id="imgPreviewModal" onclick="this.classList.remove('show')">
-  <img id="imgPreviewTarget" src="" alt="ছবি">
+<div id="portalRoot" class="portal-wrap">
+  <div class="status-box">
+    <div style="font-size:15px;font-weight:800;">হিসাব লোড হচ্ছে...</div>
+    <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">দয়া করে একটু অপেক্ষা করুন।</div>
+  </div>
 </div>
 
 <script>
+const DEFAULT_CUSTOMER_AVATAR = "https://i.postimg.cc/t4sQFYKK/IMG-b57a1bfe-a73c-4024-b982-4332326b988c.jpg";
+const THEME_KEY = "bipul_traders_theme_v1";
+
 var firebaseConfig = {
   apiKey: "AIzaSyBuKvQpS4C-XucYcBFUL1Bj2YwF_dGsCh4",
   authDomain: "mbthisab.firebaseapp.com",
@@ -51,148 +446,276 @@ var firebaseConfig = {
   messagingSenderId: "994927125326",
   appId: "1:994927125326:web:a8a89cfaf69d0bf133f41f"
 };
-if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+
+if (!firebase.apps.length) {
+  firebase.initializeApp(firebaseConfig);
+}
 var db = firebase.firestore();
 
+if (localStorage.getItem(THEME_KEY) === "dark") {
+  document.documentElement.setAttribute("data-theme", "dark");
+}
+
+function togglePortalTheme() {
+  var isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  if (isDark) {
+    document.documentElement.removeAttribute("data-theme");
+    localStorage.setItem(THEME_KEY, "light");
+  } else {
+    document.documentElement.setAttribute("data-theme", "dark");
+    localStorage.setItem(THEME_KEY, "dark");
+  }
+  if (lastRenderedState) {
+    renderPortal(lastRenderedState.shop, lastRenderedState.customer);
+  }
+}
+
+function roundMoney(num) {
+  return Math.round((Number(num) + Number.EPSILON) * 100) / 100;
+}
+
+function money(num) {
+  return "৳ " + roundMoney(num || 0).toLocaleString("bn-BD");
+}
+
 function escapeText(str) {
-  return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
-function openImagePreview(src) {
-  if (!src) return;
-  document.getElementById("imgPreviewTarget").src = src;
-  document.getElementById("imgPreviewModal").classList.add("show");
+function getCustomerTotals(c) {
+  var totalBill = 0;
+  var totalPaid = 0;
+  var txns = Array.isArray(c.transactions) ? c.transactions : [];
+  for (var i = 0; i < txns.length; i++) {
+    var t = txns[i];
+    if (t.type === "sell") {
+      totalBill += Number(t.sale || 0);
+      totalPaid += Number(t.cash || 0);
+    } else if (t.type === "receive") {
+      totalPaid += Number(t.amount || 0);
+    }
+  }
+  return {
+    totalBill: roundMoney(totalBill),
+    totalPaid: roundMoney(totalPaid)
+  };
 }
 
-function money(n) {
-  return "৳ " + (Math.round((Number(n || 0) + Number.EPSILON) * 100) / 100).toLocaleString("bn-BD");
+function renderError(title, desc) {
+  document.getElementById("portalRoot").innerHTML =
+    '<div class="status-box">' +
+      '<div style="font-size:16px;font-weight:800;color:var(--accent-red);">' + escapeText(title) + '</div>' +
+      '<div style="font-size:12px;color:var(--text-muted);margin-top:6px;">' + escapeText(desc) + '</div>' +
+    '</div>';
 }
 
-(async function initPortal() {
+var lastRenderedState = null;
+
+function renderPortal(shopData, customerData) {
+  lastRenderedState = { shop: shopData, customer: customerData };
+
+  var shopName = (shopData && shopData.shopName) ? shopData.shopName : "স্মার্ট হিসাব খাতা";
+  var shopLogo = (shopData && shopData.shopLogo) ? shopData.shopLogo : "";
+  var ownerName = (shopData && shopData.ownerName) ? String(shopData.ownerName).trim() : "";
+  var shopAddress = (shopData && shopData.shopAddress) ? String(shopData.shopAddress).trim() : "";
+  var shopPhone = (shopData && shopData.shopPhone) ? String(shopData.shopPhone).trim() : "";
+  var cleanTel = shopPhone.replace(/[^0-9+]/g, "");
+
+  document.title = shopName + " - কাস্টমার হিসাব";
+
+  var bal = roundMoney(customerData.balance || 0);
+  var isDue = bal > 0;
+  var isAdvance = bal < 0;
+  var balColor = isDue ? "var(--accent-red)" : "var(--accent-green)";
+  var balLabel = isDue ? "বর্তমান মোট বকেয়া" : (isAdvance ? "বর্তমান অগ্রিম জমা" : "বর্তমান স্থিতি (পরিশোধিত)");
+  var balText = isAdvance ? "অগ্রিম " + money(Math.abs(bal)) : money(bal);
+
+  var totals = getCustomerTotals(customerData);
+  var avatarSrc = customerData.profilePic ? customerData.profilePic : DEFAULT_CUSTOMER_AVATAR;
+  var logoHtml = shopLogo
+    ? '<img src="' + shopLogo + '" alt="Logo">'
+    : escapeText(shopName.charAt(0));
+
+  var isDark = document.documentElement.getAttribute("data-theme") === "dark";
+
+  var html =
+    '<div class="portal-header">' +
+      '<div class="header-top-row">' +
+        '<div class="shop-brand-box">' +
+          '<div class="shop-logo-circle">' + logoHtml + '</div>' +
+          '<div class="shop-title-wrap">' +
+            '<h1 class="shop-name-text">' + escapeText(shopName) + '</h1>' +
+            '<div class="shop-badge-sub">লাইভ কাস্টমার লেজার পোর্টাল</div>' +
+          '</div>' +
+        '</div>' +
+        '<button type="button" class="theme-toggle-btn" onclick="togglePortalTheme()" title="থিম পরিবর্তন">' + (isDark ? '☀️' : '🌙') + '</button>' +
+      '</div>';
+
+  if (ownerName || shopAddress || shopPhone) {
+    html += '<div class="shop-meta-card">';
+    if (ownerName) {
+      html += '<div class="shop-meta-line"><span>প্রোপ্রাইটর / মালিক: <b>' + escapeText(ownerName) + '</b></span></div>';
+    }
+    if (shopAddress) {
+      html += '<div class="shop-meta-line"><span>ঠিকানা: <b>' + escapeText(shopAddress) + '</b></span></div>';
+    }
+    if (shopPhone) {
+      html += '<div class="shop-meta-line">' +
+                '<span>মোবাইল: <b>' + escapeText(shopPhone) + '</b></span>' +
+                (cleanTel ? '<a class="shop-meta-link" href="tel:' + escapeText(cleanTel) + '">📞 কল করুন</a>' : '') +
+              '</div>';
+    }
+    html += '</div>';
+  }
+
+  html += '</div>';
+
+  html +=
+    '<div class="card-box">' +
+      '<div class="customer-head-row">' +
+        '<div class="cust-avatar"><img src="' + avatarSrc + '" alt="Customer"></div>' +
+        '<div style="flex:1;min-width:0;">' +
+          '<div class="cust-name">' +
+            escapeText(customerData.name || "কাস্টমার") +
+            (customerData.pageNumber ? '<span class="pill-tag">পৃষ্ঠা: ' + escapeText(customerData.pageNumber) + '</span>' : '') +
+            (customerData.village ? '<span class="pill-tag">' + escapeText(customerData.village) + '</span>' : '') +
+          '</div>' +
+          '<div class="cust-sub">' + escapeText(customerData.phone || "মোবাইল নম্বর নেই") + '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+
+  html +=
+    '<div class="card-box balance-hero" style="border-top-color:' + balColor + ';">' +
+      '<div class="balance-label">' + balLabel + '</div>' +
+      '<div class="balance-amount" style="color:' + balColor + ';">' + balText + '</div>' +
+      (isDue && customerData.promiseDate ? '<div class="promise-banner">পরিশোধের প্রতিশ্রুতি তারিখ: ' + escapeText(customerData.promiseDate) + '</div>' : '') +
+      '<div class="totals-grid">' +
+        '<div class="total-mini">' +
+          '<div class="total-mini-lbl">মোট বেচা / বিল</div>' +
+          '<div class="total-mini-val">' + money(totals.totalBill) + '</div>' +
+        '</div>' +
+        '<div class="total-mini">' +
+          '<div class="total-mini-lbl">মোট জমা দিলেন</div>' +
+          '<div class="total-mini-val" style="color:var(--accent-green);">' + money(totals.totalPaid) + '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+
+  var txns = Array.isArray(customerData.transactions) ? customerData.transactions : [];
+  html +=
+    '<div class="section-heading">' +
+      '<span>লেনদেনের বিবরণ</span>' +
+      '<span style="font-size:11px;color:var(--text-muted);">মোট ' + txns.length.toLocaleString("bn-BD") + ' টি এন্ট্রি</span>' +
+    '</div>';
+
+  if (txns.length === 0) {
+    html +=
+      '<div class="txn-list">' +
+        '<div class="txn-card" style="text-align:center;color:var(--text-muted);font-size:12px;">কোনো লেনদেন পাওয়া যায়নি।</div>' +
+      '</div>';
+  } else {
+    var running = 0;
+    var runningList = [];
+    for (var r = 0; r < txns.length; r++) {
+      var rt = txns[r];
+      if (rt.type === "sell") running = roundMoney(running + Number(rt.due || 0));
+      else running = roundMoney(running - Number(rt.amount || 0));
+      runningList.push(running);
+    }
+
+    html += '<div class="txn-list">';
+    for (var i = txns.length - 1; i >= 0; i--) {
+      var t = txns[i];
+      var afterBal = runningList[i];
+      var afterText = afterBal < 0 ? "অগ্রিম " + money(Math.abs(afterBal)) : money(afterBal);
+
+      html += '<div class="txn-card">';
+      if (t.type === "sell") {
+        var tDue = roundMoney(t.due || 0);
+        var isTxnAdv = tDue < 0;
+        html +=
+          '<div class="txn-row">' +
+            '<span>' + (t.isOpening ? 'পূর্বের জের' : 'বেচা') + (t.productName ? ' (' + escapeText(t.productName) + ')' : '') + '</span>' +
+            '<span style="color:' + (isTxnAdv ? 'var(--accent-green)' : 'var(--accent-red)') + ';">' + (isTxnAdv ? 'অগ্রিম ' + money(Math.abs(tDue)) : '+' + money(tDue)) + '</span>' +
+          '</div>' +
+          '<div class="txn-meta-pills">' +
+            '<span class="txn-pill">বিল: ' + money(t.sale) + '</span>' +
+            '<span class="txn-pill paid">জমা: ' + money(t.cash || 0) + '</span>' +
+            '<span class="txn-pill ' + (isTxnAdv ? 'paid' : (tDue > 0 ? 'due' : '')) + '">' + (isTxnAdv ? 'অতিরিক্ত জমা: ' + money(Math.abs(tDue)) : 'বাকি: ' + money(tDue)) + '</span>' +
+          '</div>';
+      } else {
+        html +=
+          '<div class="txn-row">' +
+            '<span>জমা গ্রহণ (' + escapeText(t.method || 'নগদ') + ')</span>' +
+            '<span style="color:var(--accent-green);">' + money(t.amount) + '</span>' +
+          '</div>' +
+          '<div class="txn-meta-pills">' +
+            '<span class="txn-pill paid">জমা: ' + money(t.amount) + '</span>' +
+          '</div>';
+      }
+
+      if (t.description) {
+        html += '<div class="txn-note">বিবরণ: ' + escapeText(t.description) + '</div>';
+      }
+      html += '<div class="txn-time">' + new Date(t.date).toLocaleString("bn-BD") + ' • এন্ট্রি শেষে স্থিতি: <b>' + afterText + '</b></div>';
+      html += '</div>';
+    }
+    html += '</div>';
+  }
+
+  html += '<div class="footer-note">এই পাতাটি শুধু হিসাব দেখার জন্য (Read-Only) • ' + escapeText(shopName) + '</div>';
+  document.getElementById("portalRoot").innerHTML = html;
+}
+
+(function initPortal() {
   var params = new URLSearchParams(window.location.search);
-  var uid = params.get("uid");
-  var cid = params.get("cid");
-  var key = params.get("key");
-  var area = document.getElementById("viewArea");
+  var uid = (params.get("uid") || "").trim();
+  var cid = (params.get("cid") || "").trim();
+  var key = (params.get("key") || "").trim();
 
-  if (!uid || !cid || !key) {
-    area.innerHTML = '<div class="card" style="text-align:center;color:#c2413b;">লিংকটি সঠিক নয়।</div>';
+  if (!uid || !cid) {
+    renderError("লিংক অসম্পূর্ণ", "সঠিক কাস্টমার হিসাব লিংক ব্যবহার করুন।");
     return;
   }
 
-  try {
-    var userDoc = await db.collection("users").doc(uid).get();
-    var userData = userDoc.exists ? userDoc.data() : {};
-    var shopTitle = userData.shopName ? userData.shopName : "স্মার্ট হিসাব খাতা";
-    var shopLogo = userData.shopLogo || "";
-    var ownerName = (userData.ownerName || userData.proprietorName || "").trim();
-    var shopAddress = (userData.shopAddress || userData.address || "").trim();
+  var shopCache = {};
+  var custCache = null;
 
-    var custDoc = await db.collection("users").doc(uid).collection("customers").doc(cid).get();
-    if (!custDoc.exists || custDoc.data().portalKey !== key) {
-      area.innerHTML = '<div class="card" style="text-align:center;color:#c2413b;">অবৈধ লিংক বা হিসাব পাওয়া যায়নি।</div>';
+  function tryDraw() {
+    if (!custCache) return;
+    if (custCache.portalKey && key && custCache.portalKey !== key) {
+      renderError("অবৈধ লিংক", "এই হিসাবের অ্যাক্সেস কি সঠিক নয় বা হালনাগাদ হয়েছে।");
       return;
     }
-
-    var c = custDoc.data();
-    var bal = Number(c.balance || 0);
-    var isAdv = bal < 0;
-    var rawTxns = Array.isArray(c.transactions) ? c.transactions : [];
-
-    var totalBill = 0;
-    var totalPaid = 0;
-    rawTxns.forEach(function(t) {
-      if (t.type === "sell") {
-        totalBill += Number(t.sale || 0);
-        totalPaid += Number(t.cash || 0);
-      } else if (t.type === "receive") {
-        totalPaid += Number(t.amount || 0);
-      }
-    });
-
-    var logoHtml = shopLogo
-      ? '<img class="brand-logo" src="' + escapeText(shopLogo) + '" alt="লোগো" onclick="openImagePreview(\'' + escapeText(shopLogo) + '\')">'
-      : '';
-
-    var shopMetaHtml = '';
-    if (ownerName || shopAddress) {
-      shopMetaHtml += '<div class="shop-meta">';
-      if (ownerName) {
-        shopMetaHtml += '<div class="shop-meta-line"><span>প্রোপ্রাইটর / মালিক: <b>' + escapeText(ownerName) + '</b></span></div>';
-      }
-      if (shopAddress) {
-        shopMetaHtml += '<div class="shop-meta-line"><span>ঠিকানা: ' + escapeText(shopAddress) + '</span></div>';
-      }
-      shopMetaHtml += '</div>';
-    }
-
-    var avatarHtml = c.profilePic
-      ? '<img class="cust-avatar" src="' + escapeText(c.profilePic) + '" alt="কাস্টমার" onclick="openImagePreview(\'' + escapeText(c.profilePic) + '\')">'
-      : '';
-
-    var promiseHtml = (bal > 0 && c.promiseDate)
-      ? '<div style="text-align:center;"><span class="promise-badge">পরিশোধের প্রতিশ্রুতি তারিখ: ' + escapeText(c.promiseDate) + '</span></div>'
-      : '';
-
-    var html = '<div class="head">' +
-                 '<div class="brand-row">' + logoHtml + '<span>' + escapeText(shopTitle) + '</span></div>' +
-                 shopMetaHtml +
-                 '<div class="cust-profile-row">' +
-                   avatarHtml +
-                   '<div style="text-align:' + (avatarHtml ? 'left' : 'center') + ';">' +
-                     '<h2 style="margin:0;line-height:1.2;">' + escapeText(c.name) + '</h2>' +
-                     '<div style="font-size:12px;margin-top:2px;">' + escapeText(c.village || '') + (c.phone ? ' • ' + escapeText(c.phone) : '') + '</div>' +
-                   '</div>' +
-                 '</div>' +
-               '</div>' +
-               '<div class="card">' +
-                 '<div style="text-align:center;font-size:12px;font-weight:700;color:#526862;">' + (isAdv ? 'বর্তমান অগ্রিম জমা' : 'বর্তমান মোট বকেয়া') + '</div>' +
-                 '<div class="bal" style="color:' + (isAdv ? '#15803d' : '#c2413b') + ';">' + money(Math.abs(bal)) + '</div>' +
-                 promiseHtml +
-                 '<div class="summary-grid">' +
-                   '<div class="summary-box">' +
-                     '<div class="summary-lbl">মোট বিল / বেচা</div>' +
-                     '<div class="summary-val">' + money(totalBill) + '</div>' +
-                   '</div>' +
-                   '<div class="summary-box">' +
-                     '<div class="summary-lbl">মোট জমা পেলাম</div>' +
-                     '<div class="summary-val" style="color:#15803d;">' + money(totalPaid) + '</div>' +
-                   '</div>' +
-                 '</div>' +
-               '</div>' +
-               '<div class="card">' +
-                 '<div style="font-weight:700;font-size:14px;margin-bottom:6px;">লেনদেনের বিবরণ</div>';
-
-    var txns = rawTxns.slice().reverse();
-    if (txns.length === 0) {
-      html += '<div class="date">কোনো লেনদেন নেই</div>';
-    } else {
-      txns.forEach(function(t) {
-        if (t.type === "sell") {
-          var tDue = Number(t.due || 0);
-          var isTxnAdv = tDue < 0;
-          html += '<div class="txn">' +
-                    '<div class="row"><span>' + (t.isOpening ? 'পূর্বের জের' : 'বেচা ' + (t.productName ? '(' + escapeText(t.productName) + ')' : '')) + '</span><span style="color:' + (isTxnAdv ? '#15803d' : '#c2413b') + ';">' + (isTxnAdv ? 'অগ্রিম ' + money(Math.abs(tDue)) : '+' + money(tDue)) + '</span></div>' +
-                    '<div class="date">বিল: ' + money(t.sale) + ' | জমা: ' + money(t.cash || 0) + ' • ' + new Date(t.date).toLocaleDateString("bn-BD") + '</div>' +
-                    (t.promiseDate && tDue > 0 ? '<div class="date" style="color:#b85612;font-weight:700;">পরিশোধের তারিখ: ' + escapeText(t.promiseDate) + '</div>' : '') +
-                    (t.description ? '<div class="note">নোট: ' + escapeText(t.description) + '</div>' : '') +
-                  '</div>';
-        } else {
-          html += '<div class="txn">' +
-                    '<div class="row"><span>জমা (' + escapeText(t.method || 'নগদ') + ')</span><span style="color:#15803d;">-' + money(t.amount) + '</span></div>' +
-                    '<div class="date">' + new Date(t.date).toLocaleDateString("bn-BD") + '</div>' +
-                    (t.description ? '<div class="note">নোট: ' + escapeText(t.description) + '</div>' : '') +
-                  '</div>';
-        }
-      });
-    }
-
-    html += '</div>';
-    area.innerHTML = html;
-  } catch (err) {
-    area.innerHTML = '<div class="card" style="text-align:center;color:#c2413b;">হিসাব লোড করতে সমস্যা হয়েছে।</div>';
+    renderPortal(shopCache, custCache);
   }
+
+  db.collection("users").doc(uid).onSnapshot(function(shopDoc) {
+    shopCache = shopDoc.exists ? (shopDoc.data() || {}) : {};
+    tryDraw();
+  }, function(err) {
+    console.log("Shop snapshot error:", err);
+  });
+
+  db.collection("users").doc(uid).collection("customers").doc(cid).onSnapshot(function(custDoc) {
+    if (!custDoc.exists) {
+      renderError("হিসাব পাওয়া যায়নি", "এই কাস্টমারের হিসাবটি খুঁজে পাওয়া যায়নি বা মুছে ফেলা হয়েছে।");
+      return;
+    }
+    custCache = { id: custDoc.id, ...custDoc.data() };
+    tryDraw();
+  }, function(err) {
+    renderError("হিসাব লোড করা যাচ্ছে না", "ইন্টারনেট সংযোগ বা অনুমোদন যাচাই করুন।");
+    console.log("Customer snapshot error:", err);
+  });
 })();
 </script>
+
 </body>
 </html>
