@@ -12,8 +12,10 @@
   .wrap { max-width:460px; margin:auto; padding:16px 16px 28px; }
   .head { background:linear-gradient(135deg,#1b5e58,#0f3d3a); color:#fff; padding:18px; border-radius:18px; text-align:center; box-shadow:0 8px 20px rgba(15,61,58,0.14); }
   .brand-row { display:inline-flex; align-items:center; justify-content:center; gap:8px; font-size:13px; font-weight:700; opacity:0.95; }
-  .brand-logo { width:26px; height:26px; border-radius:50%; object-fit:cover; border:1.5px solid rgba(255,255,255,0.7); background:#fff; }
-  .cust-profile-row { display:flex; align-items:center; justify-content:center; gap:10px; margin-top:8px; }
+  .brand-logo { width:26px; height:26px; border-radius:50%; object-fit:cover; border:1.5px solid rgba(255,255,255,0.7); background:#fff; cursor:pointer; }
+  .shop-meta { margin-top:6px; font-size:11.5px; line-height:1.45; color:#d8eee4; }
+  .shop-meta-line { display:flex; align-items:center; justify-content:center; gap:6px; flex-wrap:wrap; }
+  .cust-profile-row { display:flex; align-items:center; justify-content:center; gap:10px; margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.16); }
   .cust-avatar { width:44px; height:44px; border-radius:50%; object-fit:cover; border:2px solid rgba(255,255,255,0.75); background:#f7faf8; cursor:pointer; }
   .card { background:#f7faf8; border:1px solid #cbddd4; border-radius:16px; padding:14px; margin-top:12px; box-shadow:0 2px 8px rgba(19,78,74,0.05); }
   .bal { font-size:26px; font-weight:700; color:#c2413b; text-align:center; margin-top:6px; }
@@ -83,6 +85,8 @@ function money(n) {
     var userData = userDoc.exists ? userDoc.data() : {};
     var shopTitle = userData.shopName ? userData.shopName : "স্মার্ট হিসাব খাতা";
     var shopLogo = userData.shopLogo || "";
+    var ownerName = (userData.ownerName || userData.proprietorName || "").trim();
+    var shopAddress = (userData.shopAddress || userData.address || "").trim();
 
     var custDoc = await db.collection("users").doc(uid).collection("customers").doc(cid).get();
     if (!custDoc.exists || custDoc.data().portalKey !== key) {
@@ -110,6 +114,18 @@ function money(n) {
       ? '<img class="brand-logo" src="' + escapeText(shopLogo) + '" alt="লোগো" onclick="openImagePreview(\'' + escapeText(shopLogo) + '\')">'
       : '';
 
+    var shopMetaHtml = '';
+    if (ownerName || shopAddress) {
+      shopMetaHtml += '<div class="shop-meta">';
+      if (ownerName) {
+        shopMetaHtml += '<div class="shop-meta-line"><span>প্রোপ্রাইটর / মালিক: <b>' + escapeText(ownerName) + '</b></span></div>';
+      }
+      if (shopAddress) {
+        shopMetaHtml += '<div class="shop-meta-line"><span>ঠিকানা: ' + escapeText(shopAddress) + '</span></div>';
+      }
+      shopMetaHtml += '</div>';
+    }
+
     var avatarHtml = c.profilePic
       ? '<img class="cust-avatar" src="' + escapeText(c.profilePic) + '" alt="কাস্টমার" onclick="openImagePreview(\'' + escapeText(c.profilePic) + '\')">'
       : '';
@@ -120,6 +136,7 @@ function money(n) {
 
     var html = '<div class="head">' +
                  '<div class="brand-row">' + logoHtml + '<span>' + escapeText(shopTitle) + '</span></div>' +
+                 shopMetaHtml +
                  '<div class="cust-profile-row">' +
                    avatarHtml +
                    '<div style="text-align:' + (avatarHtml ? 'left' : 'center') + ';">' +
