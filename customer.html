@@ -180,46 +180,107 @@ html, body {
   background: rgba(12, 22, 19, 0.24);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 14px;
-  padding: 9px 12px;
+  padding: 10px 12px;
   font-size: 11.5px;
   line-height: 1.5;
   color: #e6f4ee;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 8px;
 }
 
 [data-theme="dark"] .shop-meta-card {
   color: #dce4e2;
 }
 
-.owner-meta-row {
+/* মালিকের নাম বামে এবং বড় ছবি ডান পাশে */
+.owner-showcase-box {
   display: flex;
   align-items: center;
-  gap: 9px;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.owner-avatar-mini {
-  width: 34px;
-  height: 34px;
-  min-width: 34px;
-  min-height: 34px;
+.owner-details-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.owner-role-tag {
+  display: inline-block;
+  width: fit-content;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1.5px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #e6f4ee;
+}
+
+[data-theme="dark"] .owner-role-tag {
+  background: rgba(234, 179, 8, 0.18);
+  color: #f3dc8d;
+}
+
+.owner-name-large {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.owner-photo-large-box {
+  width: 86px;
+  height: 86px;
+  min-width: 86px;
+  min-height: 86px;
   border-radius: 50%;
   overflow: hidden;
-  border: 1.5px solid rgba(255, 255, 255, 0.45);
-  background: rgba(255, 255, 255, 0.15);
+  border: 2.5px solid rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  font-weight: 800;
+  color: #ffffff;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
-[data-theme="dark"] .owner-avatar-mini {
-  border-color: rgba(234, 179, 8, 0.65);
+[data-theme="dark"] .owner-photo-large-box {
+  border-color: rgba(234, 179, 8, 0.8);
+  color: #eab308;
 }
 
-.owner-avatar-mini img {
+.owner-photo-large-box img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+@media (max-width: 390px) {
+  .owner-photo-large-box {
+    width: 74px;
+    height: 74px;
+    min-width: 74px;
+    min-height: 74px;
+    font-size: 22px;
+  }
+
+  .owner-name-large {
+    font-size: 14px;
+  }
 }
 
 .shop-meta-line {
@@ -1118,18 +1179,24 @@ function renderPortal(shopData, customerData) {
   if (ownerName || ownerPhoto || shopAddress || shopPhone) {
     html += '<div class="shop-meta-card">';
     if (ownerName || ownerPhoto) {
+      var displayOwnerTitle = ownerName || "মালিক";
       var ownerTitleText = ownerName ? (ownerName + " — মালিক") : (shopName + " — মালিক");
-      html += '<div class="owner-meta-row">';
-      if (ownerPhoto) {
-        html +=
-          '<div class="owner-avatar-mini" onclick="openImageLightbox(' + escapeText(JSON.stringify(ownerPhoto)) + ', ' + escapeText(JSON.stringify(ownerTitleText)) + ')" title="মালিকের ছবি বড় করে দেখুন">' +
-            '<img src="' + escapeText(ownerPhoto) + '" alt="' + escapeText(ownerTitleText) + '">' +
-          '</div>';
-      }
-      if (ownerName) {
-        html += '<span>প্রোপ্রাইটর / মালিক: <b>' + escapeText(ownerName) + '</b></span>';
-      }
-      html += '</div>';
+      var ownerFallbackChar = ownerName ? ownerName.charAt(0) : shopName.charAt(0);
+      var ownerPhotoHtml = ownerPhoto
+        ? '<img src="' + escapeText(ownerPhoto) + '" alt="' + escapeText(ownerTitleText) + '">'
+        : escapeText(ownerFallbackChar);
+      var ownerPhotoClick = ownerPhoto
+        ? ' onclick="openImageLightbox(' + escapeText(JSON.stringify(ownerPhoto)) + ', ' + escapeText(JSON.stringify(ownerTitleText)) + ')" title="মালিকের ছবি বড় করে দেখুন"'
+        : '';
+
+      html +=
+        '<div class="owner-showcase-box">' +
+          '<div class="owner-details-col">' +
+            '<span class="owner-role-tag">প্রোপ্রাইটর / মালিক</span>' +
+            '<div class="owner-name-large">' + escapeText(displayOwnerTitle) + '</div>' +
+          '</div>' +
+          '<div class="owner-photo-large-box"' + ownerPhotoClick + '>' + ownerPhotoHtml + '</div>' +
+        '</div>';
     }
     if (shopAddress) {
       html += '<div class="shop-meta-line"><span>ঠিকানা: <b>' + escapeText(shopAddress) + '</b></span></div>';
