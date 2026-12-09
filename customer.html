@@ -21,6 +21,8 @@
   --accent-green-soft: rgba(21, 128, 61, 0.1);
   --accent-red: #c2413b;
   --accent-red-soft: rgba(194, 65, 59, 0.1);
+  --accent-amber: #b45309;
+  --accent-amber-soft: rgba(180, 83, 9, 0.12);
   --bg-main: #e6efe9;
   --surface: #f7faf8;
   --surface-elevated: #eef4f0;
@@ -40,6 +42,8 @@
   --accent-green-soft: rgba(234, 179, 8, 0.14);
   --accent-red: #e07a6d;
   --accent-red-soft: rgba(224, 122, 109, 0.14);
+  --accent-amber: #f59e0b;
+  --accent-amber-soft: rgba(245, 158, 11, 0.14);
   --bg-main: #121619;
   --surface: #1a2026;
   --surface-elevated: #212830;
@@ -329,6 +333,84 @@ html, body {
   margin-top: 2px;
 }
 
+/* নেওয়া পণ্যের সারসংক্ষেপ কার্ড */
+.summary-card-toggle {
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  color: var(--text-main);
+  text-align: left;
+}
+
+.summary-card-title {
+  font-size: 13px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.summary-count-chip {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-green-soft);
+  color: var(--accent-green);
+}
+
+.summary-chevron {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.summary-chips-wrap {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px dashed var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.summary-prod-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--bg-main);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.summary-prod-name {
+  color: var(--text-main);
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.summary-prod-times {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--primary);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
 .section-heading {
   margin: 14px 14px 8px;
   font-size: 14px;
@@ -387,15 +469,28 @@ html, body {
   color: #121619;
 }
 
+.p-action-mini-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.p-today-btn,
 .p-reset-btn {
   border: 1px solid var(--border);
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 11px;
+  background: var(--bg-main);
+  color: var(--text-main);
+  font-size: 10.5px;
   font-weight: 700;
   padding: 4px 9px;
   border-radius: 999px;
   cursor: pointer;
+}
+
+.p-today-btn.active {
+  background: var(--accent-green-soft);
+  color: var(--accent-green);
+  border-color: var(--accent-green);
 }
 
 .p-controls-row {
@@ -462,6 +557,37 @@ html, body {
   gap: 8px;
   font-size: 12.5px;
   font-weight: 800;
+}
+
+.txn-title-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.txn-kind-badge {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.txn-kind-badge.kind-sell {
+  background: var(--accent-red-soft);
+  color: var(--accent-red);
+}
+
+.txn-kind-badge.kind-receive {
+  background: var(--accent-green-soft);
+  color: var(--accent-green);
+}
+
+.txn-kind-badge.kind-opening {
+  background: var(--accent-amber-soft);
+  color: var(--accent-amber);
 }
 
 /* সিরিয়াল পণ্য তালিকা */
@@ -610,6 +736,7 @@ if (localStorage.getItem(THEME_KEY) === "dark") {
 }
 
 var lastRenderedState = null;
+var isProductSummaryExpanded = false;
 var portalFilterState = {
   type: "all",
   query: "",
@@ -632,6 +759,37 @@ function saveFilterInputsFromDom() {
 function setPortalFilterType(type) {
   saveFilterInputsFromDom();
   portalFilterState.type = type;
+  if (lastRenderedState) {
+    renderPortal(lastRenderedState.shop, lastRenderedState.customer);
+  }
+}
+
+function setTodayFilter() {
+  saveFilterInputsFromDom();
+  var todayStr = toLocalYmd(new Date());
+  if (portalFilterState.date === todayStr) {
+    portalFilterState.date = "";
+  } else {
+    portalFilterState.date = todayStr;
+  }
+  if (lastRenderedState) {
+    renderPortal(lastRenderedState.shop, lastRenderedState.customer);
+  }
+}
+
+function applyProductQuickSearch(prodName) {
+  portalFilterState.type = "sell";
+  portalFilterState.query = prodName;
+  if (lastRenderedState) {
+    renderPortal(lastRenderedState.shop, lastRenderedState.customer);
+  }
+  var box = document.getElementById("portalSearchInput");
+  if (box) box.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function toggleProductSummary() {
+  saveFilterInputsFromDom();
+  isProductSummaryExpanded = !isProductSummaryExpanded;
   if (lastRenderedState) {
     renderPortal(lastRenderedState.shop, lastRenderedState.customer);
   }
@@ -747,6 +905,34 @@ function extractSerialItems(t) {
   }
 
   return list;
+}
+
+function buildProductOverview(enrichedTxns) {
+  var map = {};
+  var order = [];
+
+  for (var i = 0; i < enrichedTxns.length; i++) {
+    var entry = enrichedTxns[i];
+    var t = entry.txn;
+    if (t.type !== "sell" || t.isOpening) continue;
+
+    for (var j = 0; j < entry.serialItems.length; j++) {
+      var name = String(entry.serialItems[j].name || "").trim();
+      if (!name) continue;
+      var key = name.toLowerCase();
+      if (!map[key]) {
+        map[key] = { name: name, count: 0 };
+        order.push(key);
+      }
+      map[key].count += 1;
+    }
+  }
+
+  var result = [];
+  for (var k = 0; k < order.length; k++) {
+    result.push(map[order[k]]);
+  }
+  return result;
 }
 
 function getCustomerTotals(c) {
@@ -884,9 +1070,41 @@ function renderPortal(shopData, customerData) {
     });
   }
 
+  /* অপশন ২: নেওয়া পণ্যের সারসংক্ষেপ কার্ড */
+  var productOverview = buildProductOverview(enriched);
+  if (productOverview.length > 0) {
+    html += '<div class="card-box">';
+    html +=
+      '<button type="button" class="summary-card-toggle" onclick="toggleProductSummary()">' +
+        '<span class="summary-card-title">' +
+          '<span>🛍️ নেওয়া পণ্যের সারসংক্ষেপ</span>' +
+          '<span class="summary-count-chip">' + toBnDigits(productOverview.length) + ' ধরণের পণ্য</span>' +
+        '</span>' +
+        '<span class="summary-chevron">' + (isProductSummaryExpanded ? '▲ লুকান' : '▼ দেখুন') + '</span>' +
+      '</button>';
+
+    if (isProductSummaryExpanded) {
+      html += '<div class="summary-chips-wrap">';
+      for (var po = 0; po < productOverview.length; po++) {
+        var pInfo = productOverview[po];
+        html +=
+          '<div class="summary-prod-row">' +
+            '<span class="summary-prod-name" onclick="applyProductQuickSearch(' + JSON.stringify(pInfo.name) + ')" title="এই পণ্যের লেনদেন দেখুন">' +
+              escapeText(toBnDigits(po + 1) + ". " + pInfo.name) +
+            '</span>' +
+            '<span class="summary-prod-times">' + escapeText(toBnDigits(pInfo.count) + " বার") + '</span>' +
+          '</div>';
+      }
+      html += '</div>';
+    }
+    html += '</div>';
+  }
+
   var qLower = (portalFilterState.query || "").trim().toLowerCase();
   var selectedDate = portalFilterState.date || "";
   var activeType = portalFilterState.type || "all";
+  var todayYmd = toLocalYmd(new Date());
+  var isTodayActive = Boolean(selectedDate && selectedDate === todayYmd);
 
   var filteredItems = [];
   var filteredBillSum = 0;
@@ -954,7 +1172,10 @@ function renderPortal(shopData, customerData) {
           '<button type="button" class="p-filter-btn ' + (activeType === "sell" ? "active" : "") + '" onclick="setPortalFilterType(\'sell\')">শুধু বেচা</button>' +
           '<button type="button" class="p-filter-btn ' + (activeType === "receive" ? "active" : "") + '" onclick="setPortalFilterType(\'receive\')">শুধু জমা</button>' +
         '</div>' +
-        (hasAnyFilter ? '<button type="button" class="p-reset-btn" onclick="resetPortalFilters()">↺ রিসেট</button>' : '') +
+        '<div class="p-action-mini-group">' +
+          '<button type="button" class="p-today-btn ' + (isTodayActive ? "active" : "") + '" onclick="setTodayFilter()">আজকের</button>' +
+          (hasAnyFilter ? '<button type="button" class="p-reset-btn" onclick="resetPortalFilters()">↺ রিসেট</button>' : '') +
+        '</div>' +
       '</div>' +
       '<div class="p-controls-row">' +
         '<input type="text" id="portalSearchInput" class="p-search-input" value="' + escapeText(portalFilterState.query) + '" oninput="onPortalFilterChange()" placeholder="পণ্য, বিবরণ বা টাকা খুঁজুন...">' +
@@ -986,16 +1207,21 @@ function renderPortal(shopData, customerData) {
       if (t.type === "sell") {
         var tDue = roundMoney(t.due || 0);
         var isTxnAdv = tDue < 0;
-        var headLabel = t.isOpening ? 'পূর্বের জের' : 'বেচা';
+        var badgeClass = t.isOpening ? "kind-opening" : "kind-sell";
+        var badgeText = t.isOpening ? "📌 পূর্বের জের" : "🛒 বেচা";
+        var detailSuffix = "";
         if (sItems.length === 1 && !sItems[0].meta) {
-          headLabel += ' (' + sItems[0].name + ')';
+          detailSuffix = " • " + sItems[0].name;
         } else if (sItems.length > 1) {
-          headLabel += ' (' + toBnDigits(sItems.length) + ' টি পণ্য)';
+          detailSuffix = " • " + toBnDigits(sItems.length) + " টি পণ্য";
         }
 
         html +=
           '<div class="txn-row">' +
-            '<span>' + escapeText(headLabel) + '</span>' +
+            '<span class="txn-title-left">' +
+              '<span class="txn-kind-badge ' + badgeClass + '">' + badgeText + '</span>' +
+              (detailSuffix ? '<span>' + escapeText(detailSuffix.replace(/^ • /, "")) + '</span>' : '') +
+            '</span>' +
             '<span style="color:' + (isTxnAdv ? 'var(--accent-green)' : 'var(--accent-red)') + ';">' + (isTxnAdv ? 'অগ্রিম ' + money(Math.abs(tDue)) : '+' + money(tDue)) + '</span>' +
           '</div>';
 
@@ -1023,7 +1249,10 @@ function renderPortal(shopData, customerData) {
       } else {
         html +=
           '<div class="txn-row">' +
-            '<span>জমা গ্রহণ (' + escapeText(t.method || 'নগদ') + ')</span>' +
+            '<span class="txn-title-left">' +
+              '<span class="txn-kind-badge kind-receive">💰 জমা গ্রহণ</span>' +
+              '<span>' + escapeText(t.method || 'নগদ') + '</span>' +
+            '</span>' +
             '<span style="color:var(--accent-green);">' + money(t.amount) + '</span>' +
           '</div>' +
           '<div class="txn-meta-pills">' +
