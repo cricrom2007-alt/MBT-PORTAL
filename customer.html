@@ -339,6 +339,110 @@ html, body {
   justify-content: space-between;
 }
 
+/* ফিল্টার ও সার্চ স্টাইল */
+.filter-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 11px 12px;
+  margin: 0 14px 10px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.filter-tabs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.filter-tabs-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.p-filter-btn {
+  border: 1px solid var(--border);
+  background: var(--bg-main);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: 0.15s ease;
+}
+
+.p-filter-btn.active {
+  background: var(--primary);
+  color: #ffffff;
+  border-color: var(--primary);
+}
+
+[data-theme="dark"] .p-filter-btn.active {
+  color: #121619;
+}
+
+.p-reset-btn {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.p-search-input,
+.p-date-input {
+  width: 100%;
+  background: var(--bg-main);
+  color: var(--text-main);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  outline: none;
+}
+
+.p-search-input:focus,
+.p-date-input:focus {
+  border-color: var(--primary);
+}
+
+.p-date-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.p-date-lbl {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+
+.p-filter-summary {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  padding-top: 4px;
+  border-top: 1px dashed var(--border);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .txn-list {
   padding: 0 14px;
   display: flex;
@@ -456,7 +560,61 @@ if (localStorage.getItem(THEME_KEY) === "dark") {
   document.documentElement.setAttribute("data-theme", "dark");
 }
 
+var lastRenderedState = null;
+var portalFilterState = {
+  type: "all",
+  query: "",
+  fromDate: "",
+  toDate: ""
+};
+
+function saveFilterInputsFromDom() {
+  var qEl = document.getElementById("portalSearchInput");
+  var fEl = document.getElementById("portalFromDate");
+  var tEl = document.getElementById("portalToDate");
+  if (qEl) portalFilterState.query = qEl.value;
+  if (fEl) portalFilterState.fromDate = fEl.value;
+  if (tEl) portalFilterState.toDate = tEl.value;
+}
+
+function setPortalFilterType(type) {
+  saveFilterInputsFromDom();
+  portalFilterState.type = type;
+  if (lastRenderedState) {
+    renderPortal(lastRenderedState.shop, lastRenderedState.customer);
+  }
+}
+
+function onPortalFilterChange() {
+  saveFilterInputsFromDom();
+  if (lastRenderedState) {
+    renderPortal(lastRenderedState.shop, lastRenderedState.customer);
+  }
+}
+
+function resetPortalFilters() {
+  portalFilterState = {
+    type: "all",
+    query: "",
+    fromDate: "",
+    toDate: ""
+  };
+  if (lastRenderedState) {
+    renderPortal(lastRenderedState.shop, lastRenderedState.customer);
+  }
+}
+
+function toLocalYmd(dateInput) {
+  var d = new Date(dateInput);
+  if (isNaN(d.getTime())) return "";
+  var y = d.getFullYear();
+  var m = String(d.getMonth() + 1).padStart(2, "0");
+  var day = String(d.getDate()).padStart(2, "0");
+  return y + "-" + m + "-" + day;
+}
+
 function togglePortalTheme() {
+  saveFilterInputsFromDom();
   var isDark = document.documentElement.getAttribute("data-theme") === "dark";
   if (isDark) {
     document.documentElement.removeAttribute("data-theme");
@@ -513,8 +671,6 @@ function renderError(title, desc) {
       '<div style="font-size:12px;color:var(--text-muted);margin-top:6px;">' + escapeText(desc) + '</div>' +
     '</div>';
 }
-
-var lastRenderedState = null;
 
 function renderPortal(shopData, customerData) {
   lastRenderedState = { shop: shopData, customer: customerData };
@@ -608,31 +764,120 @@ function renderPortal(shopData, customerData) {
     '</div>';
 
   var txns = Array.isArray(customerData.transactions) ? customerData.transactions : [];
+  var running = 0;
+  var enriched = [];
+  for (var r = 0; r < txns.length; r++) {
+    var rt = txns[r];
+    if (rt.type === "sell") running = roundMoney(running + Number(rt.due || 0));
+    else running = roundMoney(running - Number(rt.amount || 0));
+    enriched.push({
+      txn: rt,
+      originalIndex: r,
+      afterBal: running,
+      ymd: toLocalYmd(rt.date)
+    });
+  }
+
+  var qLower = (portalFilterState.query || "").trim().toLowerCase();
+  var fromYmd = portalFilterState.fromDate || "";
+  var toYmd = portalFilterState.toDate || "";
+  var activeType = portalFilterState.type || "all";
+
+  var filteredItems = [];
+  var filteredBillSum = 0;
+  var filteredPaidSum = 0;
+
+  for (var i = enriched.length - 1; i >= 0; i--) {
+    var item = enriched[i];
+    var t = item.txn;
+
+    if (activeType === "sell" && t.type !== "sell") continue;
+    if (activeType === "receive" && t.type !== "receive") continue;
+
+    if (fromYmd && item.ymd && item.ymd < fromYmd) continue;
+    if (toYmd && item.ymd && item.ymd > toYmd) continue;
+    if ((fromYmd || toYmd) && !item.ymd) continue;
+
+    if (qLower) {
+      var dateBn = "";
+      try { dateBn = new Date(t.date).toLocaleString("bn-BD"); } catch (e) {}
+      var searchBlob = [
+        t.productName || "",
+        t.description || "",
+        t.method || "",
+        t.isOpening ? "পূর্বের জের" : (t.type === "sell" ? "বেচা" : "জমা"),
+        String(t.sale || ""),
+        String(t.cash || ""),
+        String(t.due || ""),
+        String(t.amount || ""),
+        item.ymd || "",
+        dateBn
+      ].join(" ").toLowerCase();
+
+      if (searchBlob.indexOf(qLower) === -1) continue;
+    }
+
+    filteredItems.push(item);
+    if (t.type === "sell") {
+      filteredBillSum = roundMoney(filteredBillSum + Number(t.sale || 0));
+      filteredPaidSum = roundMoney(filteredPaidSum + Number(t.cash || 0));
+    } else if (t.type === "receive") {
+      filteredPaidSum = roundMoney(filteredPaidSum + Number(t.amount || 0));
+    }
+  }
+
+  var hasAnyFilter = (activeType !== "all") || Boolean(qLower) || Boolean(fromYmd) || Boolean(toYmd);
+
   html +=
     '<div class="section-heading">' +
       '<span>লেনদেনের বিবরণ</span>' +
-      '<span style="font-size:11px;color:var(--text-muted);">মোট ' + txns.length.toLocaleString("bn-BD") + ' টি এন্ট্রি</span>' +
+      '<span style="font-size:11px;color:var(--text-muted);">' +
+        (hasAnyFilter
+          ? filteredItems.length.toLocaleString("bn-BD") + ' / ' + txns.length.toLocaleString("bn-BD") + ' টি এন্ট্রি'
+          : 'মোট ' + txns.length.toLocaleString("bn-BD") + ' টি এন্ট্রি') +
+      '</span>' +
     '</div>';
 
-  if (txns.length === 0) {
+  html +=
+    '<div class="filter-box">' +
+      '<div class="filter-tabs-row">' +
+        '<div class="filter-tabs-group">' +
+          '<button type="button" class="p-filter-btn ' + (activeType === "all" ? "active" : "") + '" onclick="setPortalFilterType(\'all\')">সব</button>' +
+          '<button type="button" class="p-filter-btn ' + (activeType === "sell" ? "active" : "") + '" onclick="setPortalFilterType(\'sell\')">শুধু বেচা</button>' +
+          '<button type="button" class="p-filter-btn ' + (activeType === "receive" ? "active" : "") + '" onclick="setPortalFilterType(\'receive\')">শুধু জমা</button>' +
+        '</div>' +
+        (hasAnyFilter ? '<button type="button" class="p-reset-btn" onclick="resetPortalFilters()">↺ রিসেট</button>' : '') +
+      '</div>' +
+      '<input type="text" id="portalSearchInput" class="p-search-input" value="' + escapeText(portalFilterState.query) + '" oninput="onPortalFilterChange()" placeholder="পণ্য, বিবরণ, টাকা বা তারিখ দিয়ে খুঁজুন...">' +
+      '<div class="p-date-row">' +
+        '<div>' +
+          '<label class="p-date-lbl" for="portalFromDate">শুরুর তারিখ</label>' +
+          '<input type="date" id="portalFromDate" class="p-date-input" value="' + escapeText(portalFilterState.fromDate) + '" onchange="onPortalFilterChange()">' +
+        '</div>' +
+        '<div>' +
+          '<label class="p-date-lbl" for="portalToDate">শেষের তারিখ</label>' +
+          '<input type="date" id="portalToDate" class="p-date-input" value="' + escapeText(portalFilterState.toDate) + '" onchange="onPortalFilterChange()">' +
+        '</div>' +
+      '</div>' +
+      '<div class="p-filter-summary">' +
+        '<span>মিলছে: <b>' + filteredItems.length.toLocaleString("bn-BD") + '</b> টি</span>' +
+        '<span>বিল: <b>' + money(filteredBillSum) + '</b> • জমা: <b style="color:var(--accent-green);">' + money(filteredPaidSum) + '</b></span>' +
+      '</div>' +
+    '</div>';
+
+  if (filteredItems.length === 0) {
     html +=
       '<div class="txn-list">' +
-        '<div class="txn-card" style="text-align:center;color:var(--text-muted);font-size:12px;">কোনো লেনদেন পাওয়া যায়নি।</div>' +
+        '<div class="txn-card" style="text-align:center;color:var(--text-muted);font-size:12px;">' +
+          (txns.length === 0 ? 'কোনো লেনদেন পাওয়া যায়নি।' : 'এই ফিল্টারে কোনো লেনদেন পাওয়া যায়নি।') +
+        '</div>' +
       '</div>';
   } else {
-    var running = 0;
-    var runningList = [];
-    for (var r = 0; r < txns.length; r++) {
-      var rt = txns[r];
-      if (rt.type === "sell") running = roundMoney(running + Number(rt.due || 0));
-      else running = roundMoney(running - Number(rt.amount || 0));
-      runningList.push(running);
-    }
-
     html += '<div class="txn-list">';
-    for (var i = txns.length - 1; i >= 0; i--) {
-      var t = txns[i];
-      var afterBal = runningList[i];
+    for (var k = 0; k < filteredItems.length; k++) {
+      var entry = filteredItems[k];
+      var t = entry.txn;
+      var afterBal = entry.afterBal;
       var afterText = afterBal < 0 ? "অগ্রিম " + money(Math.abs(afterBal)) : money(afterBal);
 
       html += '<div class="txn-card">';
@@ -671,6 +916,15 @@ function renderPortal(shopData, customerData) {
 
   html += '<div class="footer-note">এই পাতাটি শুধু হিসাব দেখার জন্য (Read-Only) • ' + escapeText(shopName) + '</div>';
   document.getElementById("portalRoot").innerHTML = html;
+
+  if (qLower) {
+    var activeInput = document.getElementById("portalSearchInput");
+    if (activeInput) {
+      activeInput.focus();
+      var len = activeInput.value.length;
+      activeInput.setSelectionRange(len, len);
+    }
+  }
 }
 
 (function initPortal() {
