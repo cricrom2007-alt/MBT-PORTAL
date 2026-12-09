@@ -117,6 +117,7 @@ html, body {
   font-weight: 800;
   overflow: hidden;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
 }
 
 [data-theme="dark"] .shop-logo-circle {
@@ -185,11 +186,40 @@ html, body {
   color: #e6f4ee;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 5px;
 }
 
 [data-theme="dark"] .shop-meta-card {
   color: #dce4e2;
+}
+
+.owner-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.owner-avatar-mini {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.15);
+  cursor: pointer;
+}
+
+[data-theme="dark"] .owner-avatar-mini {
+  border-color: rgba(234, 179, 8, 0.65);
+}
+
+.owner-avatar-mini img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .shop-meta-line {
@@ -233,6 +263,7 @@ html, body {
   border: 2px solid var(--border);
   background: var(--accent-green-soft);
   flex-shrink: 0;
+  cursor: pointer;
 }
 
 .cust-avatar img {
@@ -677,6 +708,92 @@ html, body {
   font-weight: 600;
   color: var(--text-muted);
 }
+
+/* ফুল-স্ক্রিন ছবি প্রিভিউ মোডাল */
+.img-lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(6, 10, 9, 0.88);
+  backdrop-filter: blur(4px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.img-lightbox-backdrop.open {
+  display: flex;
+}
+
+.img-lightbox-panel {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 14px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.img-lightbox-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.img-lightbox-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text-main);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.img-lightbox-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--bg-main);
+  color: var(--text-main);
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.img-lightbox-stage {
+  width: 100%;
+  max-height: 70vh;
+  border-radius: 13px;
+  overflow: hidden;
+  background: var(--bg-main);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.img-lightbox-stage img {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
 </style>
 </head>
 <body>
@@ -685,6 +802,19 @@ html, body {
   <div class="status-box">
     <div style="font-size:15px;font-weight:800;">হিসাব লোড হচ্ছে...</div>
     <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">দয়া করে একটু অপেক্ষা করুন।</div>
+  </div>
+</div>
+
+<!-- ফুল-স্ক্রিন ছবি প্রিভিউ মোডাল -->
+<div id="imageLightbox" class="img-lightbox-backdrop" onclick="handleLightboxBackdropClick(event)">
+  <div class="img-lightbox-panel" onclick="event.stopPropagation()">
+    <div class="img-lightbox-top">
+      <div id="lightboxTitle" class="img-lightbox-title">ছবির প্রিভিউ</div>
+      <button type="button" class="img-lightbox-close" onclick="closeImageLightbox()" aria-label="বন্ধ করুন">✕</button>
+    </div>
+    <div class="img-lightbox-stage">
+      <img id="lightboxImg" src="" alt="Preview">
+    </div>
   </div>
 </div>
 
@@ -716,6 +846,37 @@ var portalFilterState = {
   query: "",
   date: ""
 };
+
+function openImageLightbox(src, title) {
+  if (!src) return;
+  var modal = document.getElementById("imageLightbox");
+  var img = document.getElementById("lightboxImg");
+  var titleEl = document.getElementById("lightboxTitle");
+  if (!modal || !img) return;
+  img.src = src;
+  img.alt = title || "ছবি";
+  if (titleEl) titleEl.textContent = title || "ছবির প্রিভিউ";
+  modal.classList.add("open");
+}
+
+function closeImageLightbox() {
+  var modal = document.getElementById("imageLightbox");
+  var img = document.getElementById("lightboxImg");
+  if (modal) modal.classList.remove("open");
+  if (img) img.src = "";
+}
+
+function handleLightboxBackdropClick(ev) {
+  if (ev && ev.target && ev.target.id === "imageLightbox") {
+    closeImageLightbox();
+  }
+}
+
+document.addEventListener("keydown", function(ev) {
+  if (ev.key === "Escape") {
+    closeImageLightbox();
+  }
+});
 
 function toBnDigits(numOrStr) {
   return String(numOrStr).replace(/\d/g, function(d) {
@@ -810,6 +971,24 @@ function escapeText(str) {
     .replace(/'/g, "&#39;");
 }
 
+function getOwnerPhotoUrl(shopData) {
+  if (!shopData) return "";
+  var candidates = [
+    shopData.ownerPhoto,
+    shopData.ownerPic,
+    shopData.ownerAvatar,
+    shopData.proprietorPhoto,
+    shopData.proprietorPic
+  ];
+  for (var i = 0; i < candidates.length; i++) {
+    var val = candidates[i];
+    if (typeof val === "string" && val.trim()) {
+      return val.trim();
+    }
+  }
+  return "";
+}
+
 function extractSerialItems(t) {
   var list = [];
 
@@ -894,8 +1073,9 @@ function renderPortal(shopData, customerData) {
   lastRenderedState = { shop: shopData, customer: customerData };
 
   var shopName = (shopData && shopData.shopName) ? shopData.shopName : "স্মার্ট হিসাব খাতা";
-  var shopLogo = (shopData && shopData.shopLogo) ? shopData.shopLogo : "";
+  var shopLogo = (shopData && shopData.shopLogo) ? String(shopData.shopLogo).trim() : "";
   var ownerName = (shopData && shopData.ownerName) ? String(shopData.ownerName).trim() : "";
+  var ownerPhoto = getOwnerPhotoUrl(shopData);
   var shopAddress = (shopData && shopData.shopAddress) ? String(shopData.shopAddress).trim() : "";
   var shopPhone = (shopData && shopData.shopPhone) ? String(shopData.shopPhone).trim() : "";
   var cleanTel = shopPhone.replace(/[^0-9+]/g, "");
@@ -910,10 +1090,15 @@ function renderPortal(shopData, customerData) {
   var balText = isAdvance ? "অগ্রিম " + money(Math.abs(bal)) : money(bal);
 
   var totals = getCustomerTotals(customerData);
-  var avatarSrc = customerData.profilePic ? customerData.profilePic : DEFAULT_CUSTOMER_AVATAR;
+  var customerName = customerData.name || "কাস্টমার";
+  var avatarSrc = customerData.profilePic ? String(customerData.profilePic).trim() : DEFAULT_CUSTOMER_AVATAR;
+
   var logoHtml = shopLogo
-    ? '<img src="' + shopLogo + '" alt="Logo">'
+    ? '<img src="' + escapeText(shopLogo) + '" alt="' + escapeText(shopName) + ' লোগো">'
     : escapeText(shopName.charAt(0));
+  var logoClickAttr = shopLogo
+    ? ' onclick="openImageLightbox(' + escapeText(JSON.stringify(shopLogo)) + ', ' + escapeText(JSON.stringify(shopName + " — লোগো")) + ')" title="লোগো বড় করে দেখুন"'
+    : '';
 
   var isDark = document.documentElement.getAttribute("data-theme") === "dark";
 
@@ -921,7 +1106,7 @@ function renderPortal(shopData, customerData) {
     '<div class="portal-header">' +
       '<div class="header-top-row">' +
         '<div class="shop-brand-box">' +
-          '<div class="shop-logo-circle">' + logoHtml + '</div>' +
+          '<div class="shop-logo-circle"' + logoClickAttr + '>' + logoHtml + '</div>' +
           '<div class="shop-title-wrap">' +
             '<h1 class="shop-name-text">' + escapeText(shopName) + '</h1>' +
             '<div class="shop-badge-sub">লাইভ কাস্টমার লেজার পোর্টাল</div>' +
@@ -930,10 +1115,21 @@ function renderPortal(shopData, customerData) {
         '<button type="button" class="theme-toggle-btn" onclick="togglePortalTheme()" title="থিম পরিবর্তন">' + (isDark ? '☀️' : '🌙') + '</button>' +
       '</div>';
 
-  if (ownerName || shopAddress || shopPhone) {
+  if (ownerName || ownerPhoto || shopAddress || shopPhone) {
     html += '<div class="shop-meta-card">';
-    if (ownerName) {
-      html += '<div class="shop-meta-line"><span>প্রোপ্রাইটর / মালিক: <b>' + escapeText(ownerName) + '</b></span></div>';
+    if (ownerName || ownerPhoto) {
+      var ownerTitleText = ownerName ? (ownerName + " — মালিক") : (shopName + " — মালিক");
+      html += '<div class="owner-meta-row">';
+      if (ownerPhoto) {
+        html +=
+          '<div class="owner-avatar-mini" onclick="openImageLightbox(' + escapeText(JSON.stringify(ownerPhoto)) + ', ' + escapeText(JSON.stringify(ownerTitleText)) + ')" title="মালিকের ছবি বড় করে দেখুন">' +
+            '<img src="' + escapeText(ownerPhoto) + '" alt="' + escapeText(ownerTitleText) + '">' +
+          '</div>';
+      }
+      if (ownerName) {
+        html += '<span>প্রোপ্রাইটর / মালিক: <b>' + escapeText(ownerName) + '</b></span>';
+      }
+      html += '</div>';
     }
     if (shopAddress) {
       html += '<div class="shop-meta-line"><span>ঠিকানা: <b>' + escapeText(shopAddress) + '</b></span></div>';
@@ -952,10 +1148,10 @@ function renderPortal(shopData, customerData) {
   html +=
     '<div class="card-box">' +
       '<div class="customer-head-row">' +
-        '<div class="cust-avatar"><img src="' + avatarSrc + '" alt="Customer"></div>' +
+        '<div class="cust-avatar" onclick="openImageLightbox(' + escapeText(JSON.stringify(avatarSrc)) + ', ' + escapeText(JSON.stringify(customerName)) + ')" title="কাস্টমারের ছবি বড় করে দেখুন"><img src="' + escapeText(avatarSrc) + '" alt="' + escapeText(customerName) + '"></div>' +
         '<div style="flex:1;min-width:0;">' +
           '<div class="cust-name">' +
-            escapeText(customerData.name || "কাস্টমার") +
+            escapeText(customerName) +
             (customerData.pageNumber ? '<span class="pill-tag">পৃষ্ঠা: ' + escapeText(customerData.pageNumber) + '</span>' : '') +
             (customerData.village ? '<span class="pill-tag">' + escapeText(customerData.village) + '</span>' : '') +
           '</div>' +
@@ -1241,4 +1437,4 @@ function renderPortal(shopData, customerData) {
 </script>
 
 </body>
-  </html>
+</html>
