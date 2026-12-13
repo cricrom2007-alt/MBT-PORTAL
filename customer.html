@@ -193,7 +193,6 @@ html, body {
   color: #dce4e2;
 }
 
-/* মালিকের নাম বামে এবং বড় ছবি ডান পাশে */
 .owner-showcase-box {
   display: flex;
   align-items: center;
@@ -549,7 +548,6 @@ html, body {
   gap: 6px;
 }
 
-/* পরিচ্ছন্ন লেনদেন কার্ড */
 .txn-list {
   padding: 0 14px;
   display: flex;
@@ -624,7 +622,6 @@ html, body {
   color: var(--accent-amber);
 }
 
-/* সিরিয়াল পণ্য তালিকা */
 .serial-items-box {
   margin-top: 9px;
   background: var(--bg-main);
@@ -744,7 +741,6 @@ html, body {
   box-shadow: var(--shadow-sm);
 }
 
-/* গোছানো ফুটার */
 .footer-card {
   margin: 20px 14px 0;
   padding: 12px 14px;
@@ -770,7 +766,6 @@ html, body {
   color: var(--text-muted);
 }
 
-/* ফুল-স্ক্রিন ছবি প্রিভিউ মোডাল */
 .img-lightbox-backdrop {
   position: fixed;
   inset: 0;
@@ -866,7 +861,6 @@ html, body {
   </div>
 </div>
 
-<!-- ফুল-স্ক্রিন ছবি প্রিভিউ মোডাল -->
 <div id="imageLightbox" class="img-lightbox-backdrop" onclick="handleLightboxBackdropClick(event)">
   <div class="img-lightbox-panel" onclick="event.stopPropagation()">
     <div class="img-lightbox-top">
@@ -963,11 +957,7 @@ function setPortalFilterType(type) {
 function setTodayFilter() {
   saveFilterInputsFromDom();
   var todayStr = toLocalYmd(new Date());
-  if (portalFilterState.date === todayStr) {
-    portalFilterState.date = "";
-  } else {
-    portalFilterState.date = todayStr;
-  }
+  portalFilterState.date = (portalFilterState.date === todayStr) ? "" : todayStr;
   if (lastRenderedState) {
     renderPortal(lastRenderedState.shop, lastRenderedState.customer);
   }
@@ -981,11 +971,7 @@ function onPortalFilterChange() {
 }
 
 function resetPortalFilters() {
-  portalFilterState = {
-    type: "all",
-    query: "",
-    date: ""
-  };
+  portalFilterState = { type: "all", query: "", date: "" };
   if (lastRenderedState) {
     renderPortal(lastRenderedState.shop, lastRenderedState.customer);
   }
@@ -998,6 +984,17 @@ function toLocalYmd(dateInput) {
   var m = String(d.getMonth() + 1).padStart(2, "0");
   var day = String(d.getDate()).padStart(2, "0");
   return y + "-" + m + "-" + day;
+}
+
+function formatSafeDateBn(dateInput) {
+  if (!dateInput) return "তারিখ নেই";
+  var d = new Date(dateInput);
+  if (isNaN(d.getTime())) return String(dateInput);
+  try {
+    return d.toLocaleString("bn-BD");
+  } catch (e) {
+    return d.toISOString();
+  }
 }
 
 function togglePortalTheme() {
@@ -1131,6 +1128,11 @@ function renderError(title, desc) {
 }
 
 function renderPortal(shopData, customerData) {
+  var activeEl = document.activeElement;
+  var activeId = activeEl ? activeEl.id : null;
+  var selStart = (activeEl && typeof activeEl.selectionStart === "number") ? activeEl.selectionStart : null;
+  var selEnd = (activeEl && typeof activeEl.selectionEnd === "number") ? activeEl.selectionEnd : null;
+
   lastRenderedState = { shop: shopData, customer: customerData };
 
   var shopName = (shopData && shopData.shopName) ? shopData.shopName : "স্মার্ট হিসাব খাতা";
@@ -1252,12 +1254,14 @@ function renderPortal(shopData, customerData) {
     if (rt.type === "sell") running = roundMoney(running + Number(rt.due || 0));
     else running = roundMoney(running - Number(rt.amount || 0));
     var serialItems = extractSerialItems(rt);
+    var formattedTime = formatSafeDateBn(rt.date);
     enriched.push({
       txn: rt,
       serialItems: serialItems,
       originalIndex: r,
       afterBal: running,
-      ymd: toLocalYmd(rt.date)
+      ymd: toLocalYmd(rt.date),
+      timeStr: formattedTime
     });
   }
 
@@ -1281,8 +1285,6 @@ function renderPortal(shopData, customerData) {
     if (selectedDate && item.ymd !== selectedDate) continue;
 
     if (qLower) {
-      var dateBn = "";
-      try { dateBn = new Date(t.date).toLocaleString("bn-BD"); } catch (e) {}
       var itemsTextForSearch = item.serialItems.map(function(it) {
         return it.name + " " + it.meta;
       }).join(" ");
@@ -1298,7 +1300,7 @@ function renderPortal(shopData, customerData) {
         String(t.due || ""),
         String(t.amount || ""),
         item.ymd || "",
-        dateBn
+        item.timeStr
       ].join(" ").toLowerCase();
 
       if (searchBlob.indexOf(qLower) === -1) continue;
@@ -1363,7 +1365,7 @@ function renderPortal(shopData, customerData) {
       var sItems = entry.serialItems;
       var afterBal = entry.afterBal;
       var afterText = afterBal < 0 ? "অগ্রিম " + money(Math.abs(afterBal)) : money(afterBal);
-      var timeStr = new Date(t.date).toLocaleString("bn-BD");
+      var timeStr = entry.timeStr;
 
       if (t.type === "sell") {
         var tDue = roundMoney(t.due || 0);
@@ -1449,12 +1451,13 @@ function renderPortal(shopData, customerData) {
 
   document.getElementById("portalRoot").innerHTML = html;
 
-  if (qLower) {
-    var activeInput = document.getElementById("portalSearchInput");
-    if (activeInput) {
-      activeInput.focus();
-      var len = activeInput.value.length;
-      activeInput.setSelectionRange(len, len);
+  if (activeId) {
+    var restoredEl = document.getElementById(activeId);
+    if (restoredEl && typeof restoredEl.focus === "function") {
+      restoredEl.focus();
+      if (selStart !== null && selEnd !== null && typeof restoredEl.setSelectionRange === "function") {
+        try { restoredEl.setSelectionRange(selStart, selEnd); } catch (e) {}
+      }
     }
   }
 }
@@ -1475,7 +1478,7 @@ function renderPortal(shopData, customerData) {
 
   function tryDraw() {
     if (!custCache) return;
-    if (custCache.portalKey && key && custCache.portalKey !== key) {
+    if (custCache.portalKey && custCache.portalKey !== key) {
       renderError("অবৈধ লিংক", "এই হিসাবের অ্যাক্সেস কি সঠিক নয় বা হালনাগাদ হয়েছে।");
       return;
     }
@@ -1504,4 +1507,4 @@ function renderPortal(shopData, customerData) {
 </script>
 
 </body>
-</html>
+  </html>
