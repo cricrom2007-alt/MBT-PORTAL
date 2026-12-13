@@ -23,6 +23,9 @@
   --accent-red-soft: rgba(194, 65, 59, 0.1);
   --accent-amber: #b45309;
   --accent-amber-soft: rgba(180, 83, 9, 0.12);
+  --hk-bg: linear-gradient(135deg, #7f1d1d 0%, #991b1b 55%, #78350f 100%);
+  --hk-gold: #fde68a;
+  --hk-border: rgba(251, 191, 36, 0.45);
   --bg-main: #e6efe9;
   --surface: #f7faf8;
   --surface-elevated: #eef4f0;
@@ -44,6 +47,9 @@
   --accent-red-soft: rgba(224, 122, 109, 0.14);
   --accent-amber: #f59e0b;
   --accent-amber-soft: rgba(245, 158, 11, 0.14);
+  --hk-bg: linear-gradient(135deg, #3b1214 0%, #2b1712 60%, #291d0c 100%);
+  --hk-gold: #facc15;
+  --hk-border: rgba(234, 179, 8, 0.35);
   --bg-main: #121619;
   --surface: #1a2026;
   --surface-elevated: #212830;
@@ -159,20 +165,34 @@ html, body {
   color: #f3dc8d;
 }
 
-.theme-toggle-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(255, 255, 255, 0.14);
-  color: #f4f9f6;
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
+.header-actions {
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 6px;
   flex-shrink: 0;
+}
+
+.icon-action-btn {
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.14);
+  color: #f4f9f6;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  gap: 4px;
+}
+
+.theme-toggle-btn {
+  width: 36px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 15px;
 }
 
 .shop-meta-card {
@@ -298,6 +318,115 @@ html, body {
 
 [data-theme="dark"] .shop-meta-link {
   color: #f3dc8d;
+}
+
+/* হালখাতা শুভেচ্ছা ও স্টেটমেন্ট কার্ড */
+.halkhata-card {
+  background: var(--hk-bg);
+  color: #fffbeb;
+  border: 1.5px solid var(--hk-border);
+  border-radius: var(--radius-lg);
+  padding: 15px 16px;
+  margin: 12px 14px 0;
+  box-shadow: var(--shadow-md);
+  position: relative;
+  overflow: hidden;
+}
+
+.halkhata-top-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(254, 243, 199, 0.16);
+  color: var(--hk-gold);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+}
+
+.halkhata-title {
+  margin: 8px 0 4px;
+  font-size: 19px;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.25;
+}
+
+.halkhata-greeting {
+  font-size: 12px;
+  line-height: 1.55;
+  color: #fef3c7;
+  font-weight: 500;
+  margin: 0;
+}
+
+.halkhata-summary-box {
+  margin-top: 12px;
+  background: rgba(15, 10, 10, 0.28);
+  border: 1px solid rgba(254, 243, 199, 0.2);
+  border-radius: 14px;
+  padding: 11px 12px;
+}
+
+.halkhata-cust-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed rgba(254, 243, 199, 0.22);
+  font-size: 12px;
+}
+
+.halkhata-cust-name {
+  font-size: 14px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.halkhata-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin-top: 10px;
+}
+
+@media (max-width: 380px) {
+  .halkhata-stats-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.hk-stat-item {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(254, 243, 199, 0.18);
+  border-radius: 11px;
+  padding: 8px 8px;
+  text-align: center;
+}
+
+.hk-stat-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  color: #fde68a;
+}
+
+.hk-stat-val {
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffffff;
+  margin-top: 2px;
+}
+
+.hk-stat-val.due-txt {
+  color: #fca5a5;
+}
+
+.hk-stat-val.adv-txt {
+  color: #86efac;
 }
 
 .card-box {
@@ -850,6 +979,28 @@ html, body {
   height: auto;
   object-fit: contain;
 }
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .portal-wrap {
+    max-width: 100% !important;
+    padding-bottom: 0 !important;
+  }
+  .header-actions,
+  .filter-box {
+    display: none !important;
+  }
+  .card-box,
+  .txn-card,
+  .halkhata-card,
+  .footer-card {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}
 </style>
 </head>
 <body>
@@ -1143,7 +1294,12 @@ function renderPortal(shopData, customerData) {
   var shopPhone = (shopData && shopData.shopPhone) ? String(shopData.shopPhone).trim() : "";
   var cleanTel = shopPhone.replace(/[^0-9+]/g, "");
 
-  document.title = shopName + " - কাস্টমার হিসাব";
+  var halkhataYear = (shopData && shopData.halkhataYear) ? String(shopData.halkhataYear).trim() : "";
+  var halkhataMessage = (shopData && shopData.halkhataMessage)
+    ? String(shopData.halkhataMessage).trim()
+    : "শুভ হালখাতা! আমাদের সাথে সুদীর্ঘ পথচলা ও আন্তরিক সহযোগিতার জন্য অসংখ্য ধন্যবাদ। আপনার/আপনাদের সার্বিক মঙ্গল ও সমৃদ্ধি কামনা করি।";
+
+  document.title = shopName + " - শুভ হালখাতা ও কাস্টমার হিসাব";
 
   var bal = roundMoney(customerData.balance || 0);
   var isDue = bal > 0;
@@ -1172,10 +1328,13 @@ function renderPortal(shopData, customerData) {
           '<div class="shop-logo-circle"' + logoClickAttr + '>' + logoHtml + '</div>' +
           '<div class="shop-title-wrap">' +
             '<h1 class="shop-name-text">' + escapeText(shopName) + '</h1>' +
-            '<div class="shop-badge-sub">লাইভ কাস্টমার লেজার পোর্টাল</div>' +
+            '<div class="shop-badge-sub">শুভ হালখাতা • লাইভ কাস্টমার লেজার</div>' +
           '</div>' +
         '</div>' +
-        '<button type="button" class="theme-toggle-btn" onclick="togglePortalTheme()" title="থিম পরিবর্তন">' + (isDark ? '☀️' : '🌙') + '</button>' +
+        '<div class="header-actions">' +
+          '<button type="button" class="icon-action-btn" onclick="window.print()" title="হালখাতা স্টেটমেন্ট প্রিন্ট করুন">🖨️ প্রিন্ট</button>' +
+          '<button type="button" class="icon-action-btn theme-toggle-btn" onclick="togglePortalTheme()" title="থিম পরিবর্তন">' + (isDark ? '☀️' : '🌙') + '</button>' +
+        '</div>' +
       '</div>';
 
   if (ownerName || ownerPhoto || shopAddress || shopPhone) {
@@ -1213,6 +1372,40 @@ function renderPortal(shopData, customerData) {
   }
 
   html += '</div>';
+
+  // হালখাতা শুভেচ্ছা ও স্টেটমেন্ট কার্ড
+  var hkBalClass = isDue ? "due-txt" : (isAdvance ? "adv-txt" : "");
+  var hkBalShort = isDue ? money(bal) + " (বকেয়া)" : (isAdvance ? money(Math.abs(bal)) + " (অগ্রিম)" : money(0) + " (সমান)");
+
+  html +=
+    '<div class="halkhata-card">' +
+      '<span class="halkhata-top-badge">🏮 হালখাতা হিসাব বিবরণী' + (halkhataYear ? ' • ' + escapeText(halkhataYear) : '') + '</span>' +
+      '<h2 class="halkhata-title">শুভ হালখাতা, ' + escapeText(customerName) + '!</h2>' +
+      '<p class="halkhata-greeting">' + escapeText(halkhataMessage) + '</p>' +
+      '<div class="halkhata-summary-box">' +
+        '<div class="halkhata-cust-line">' +
+          '<span class="halkhata-cust-name">' + escapeText(customerName) + '</span>' +
+          '<span>' +
+            (customerData.pageNumber ? 'পৃষ্ঠা: <b>' + escapeText(customerData.pageNumber) + '</b> ' : '') +
+            (customerData.village ? '• ' + escapeText(customerData.village) : '') +
+          '</span>' +
+        '</div>' +
+        '<div class="halkhata-stats-grid">' +
+          '<div class="hk-stat-item">' +
+            '<div class="hk-stat-lbl">মোট বেচাকেনা</div>' +
+            '<div class="hk-stat-val">' + money(totals.totalBill) + '</div>' +
+          '</div>' +
+          '<div class="hk-stat-item">' +
+            '<div class="hk-stat-lbl">মোট জমা</div>' +
+            '<div class="hk-stat-val adv-txt">' + money(totals.totalPaid) + '</div>' +
+          '</div>' +
+          '<div class="hk-stat-item">' +
+            '<div class="hk-stat-lbl">বর্তমান স্থিতি</div>' +
+            '<div class="hk-stat-val ' + hkBalClass + '">' + escapeText(hkBalShort) + '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
 
   html +=
     '<div class="card-box">' +
@@ -1446,7 +1639,7 @@ function renderPortal(shopData, customerData) {
   html +=
     '<div class="footer-card">' +
       '<div class="footer-shop-title">' + escapeText(shopName) + '</div>' +
-      '<div class="footer-sub-note">লাইভ কাস্টমার লেজার • শুধুমাত্র হিসাব দেখার পাতা (Read-Only)</div>' +
+      '<div class="footer-sub-note">শুভ হালখাতা • লাইভ কাস্টমার লেজার • শুধুমাত্র হিসাব দেখার পাতা (Read-Only)</div>' +
     '</div>';
 
   document.getElementById("portalRoot").innerHTML = html;
